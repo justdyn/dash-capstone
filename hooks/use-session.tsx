@@ -40,8 +40,30 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   React.useEffect(() => {
-    void refresh()
-  }, [refresh])
+    let cancelled = false
+    void (async () => {
+      const token = getToken()
+      if (!token) {
+        await Promise.resolve()
+        if (cancelled) return
+        setUser(null)
+        setLoading(false)
+        return
+      }
+      try {
+        const me = await fetchMe(token)
+        if (!cancelled) setUser(me)
+      } catch {
+        clearToken()
+        if (!cancelled) setUser(null)
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const signIn = React.useCallback(
     async (email: string, password: string) => {
