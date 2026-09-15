@@ -1,0 +1,2 @@
+# Source of truth: pyproject.toml — do not duplicate package pins here.
+-e ".[dev]"

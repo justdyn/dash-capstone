@@ -22,18 +22,54 @@
 .DS_Store
 *.pem
 
+#graphify
+graphify-out
+
+#docs
+.docs
+
 # debug
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# env files (can opt-in for committing if needed)
-.env*
+# env files (keep examples)
+.env
+.env.local
+.env.*
+!.env.example
+!**/.env.example
 
 # typescript
 *.tsbuildinfo
 next-env.d.ts
 
-# node version manager
+# version manager
 .nvmrc
+.python-version
+
+# python / backend
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+dist/
+*.egg
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.sqlite3
+
+# ai stuff
+skills-lock.json
+.agents
+.claude
+.cursor
+AGENTS.md
+CLAUDE.md
