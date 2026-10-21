@@ -6,7 +6,7 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.database import Base, get_db
 from app.main import app
-from app.models import user  # noqa: F401
+from app.models import curriculum, simkur, user  # noqa: F401
 
 SQLALCHEMY_DATABASE_URL = "sqlite://"
 

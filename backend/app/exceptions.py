@@ -28,5 +28,20 @@ class RegistrationDisabledError(AppException):
         super().__init__(status.HTTP_403_FORBIDDEN, "Registration is disabled")
 
 
+class ForbiddenError(AppException):
+    def __init__(self) -> None:
+        super().__init__(status.HTTP_403_FORBIDDEN, "Not allowed")
+
+
+class ImportValidationError(AppException):
+    def __init__(self, errors: list[dict]) -> None:
+        super().__init__(status.HTTP_422_UNPROCESSABLE_ENTITY, "Import validation failed")
+        self.errors = errors
+
+
 async def app_exception_handler(request: Request, exc: AppException) -> JSONResponse:
-    return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail})
+    content: dict = {"detail": exc.detail}
+    errors = getattr(exc, "errors", None)
+    if errors is not None:
+        content["errors"] = errors
+    return JSONResponse(status_code=exc.status_code, content=content)

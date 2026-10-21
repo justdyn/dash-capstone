@@ -1,0 +1,156 @@
+from uuid import UUID
+
+from sqlalchemy.orm import Session
+
+from app.models.curriculum import (
+    Cpl,
+    Cpmk,
+    CpmkCplLink,
+    CourseCpmkLink,
+    SubCpmk,
+)
+from app.models.simkur import AssessmentComponent, Course
+
+
+class CurriculumController:
+    def list_cpls(self, db: Session) -> list[Cpl]:
+        return db.query(Cpl).order_by(Cpl.code).all()
+
+    def get_cpl_by_code(self, db: Session, code: str) -> Cpl | None:
+        return db.query(Cpl).filter(Cpl.code == code).first()
+
+    def get_cpmk_by_code(self, db: Session, code: str) -> Cpmk | None:
+        return db.query(Cpmk).filter(Cpmk.code == code).first()
+
+    def get_sub_by_code(self, db: Session, cpmk_id: UUID, code: str) -> SubCpmk | None:
+        return (
+            db.query(SubCpmk)
+            .filter(SubCpmk.cpmk_id == cpmk_id, SubCpmk.code == code)
+            .first()
+        )
+
+    def upsert_cpl(self, db: Session, code: str, title: str) -> Cpl:
+        row = self.get_cpl_by_code(db, code)
+        if row is None:
+            row = Cpl(code=code, title=title)
+            db.add(row)
+        else:
+            row.title = title
+        return row
+
+    def upsert_cpmk(self, db: Session, code: str, title: str) -> Cpmk:
+        row = self.get_cpmk_by_code(db, code)
+        if row is None:
+            row = Cpmk(code=code, title=title)
+            db.add(row)
+        else:
+            row.title = title
+        return row
+
+    def upsert_cpmk_cpl(
+        self, db: Session, cpmk_id: UUID, cpl_id: UUID, weight: float | None
+    ) -> CpmkCplLink:
+        row = (
+            db.query(CpmkCplLink)
+            .filter(CpmkCplLink.cpmk_id == cpmk_id, CpmkCplLink.cpl_id == cpl_id)
+            .first()
+        )
+        if row is None:
+            row = CpmkCplLink(cpmk_id=cpmk_id, cpl_id=cpl_id, weight=weight)
+            db.add(row)
+        else:
+            row.weight = weight
+        return row
+
+    def upsert_course_cpmk(self, db: Session, course_id: UUID, cpmk_id: UUID) -> CourseCpmkLink:
+        row = (
+            db.query(CourseCpmkLink)
+            .filter(
+                CourseCpmkLink.course_id == course_id,
+                CourseCpmkLink.cpmk_id == cpmk_id,
+            )
+            .first()
+        )
+        if row is None:
+            row = CourseCpmkLink(course_id=course_id, cpmk_id=cpmk_id)
+            db.add(row)
+        return row
+
+    def upsert_sub_cpmk(
+        self,
+        db: Session,
+        cpmk_id: UUID,
+        code: str,
+        title: str,
+        simkur_code: str | None,
+    ) -> SubCpmk:
+        row = self.get_sub_by_code(db, cpmk_id, code)
+        if row is None:
+            row = SubCpmk(cpmk_id=cpmk_id, code=code, title=title, simkur_code=simkur_code)
+            db.add(row)
+        else:
+            row.title = title
+            row.simkur_code = simkur_code
+        return row
+
+    def link_components_to_sub_cpmks(self, db: Session, course_id: UUID) -> int:
+        subs = (
+            db.query(SubCpmk)
+            .join(Cpmk, SubCpmk.cpmk_id == Cpmk.id)
+            .join(CourseCpmkLink, CourseCpmkLink.cpmk_id == Cpmk.id)
+            .filter(
+                CourseCpmkLink.course_id == course_id,
+                SubCpmk.simkur_code.isnot(None),
+            )
+            .all()
+        )
+        by_simkur = {s.simkur_code: s for s in subs if s.simkur_code}
+        linked = 0
+        for comp in (
+            db.query(AssessmentComponent).filter(AssessmentComponent.course_id == course_id).all()
+        ):
+            sub = by_simkur.get(comp.simkur_code)
+            if sub is None:
+                continue
+            comp.sub_cpmk_id = sub.id
+            linked += 1
+        return linked
+
+    def get_course_by_code(self, db: Session, course_code: str) -> Course | None:
+        return db.query(Course).filter(Course.code == course_code).first()
+
+    def list_course_cpmk_ids(self, db: Session, course_id: UUID) -> list[UUID]:
+        rows = (
+            db.query(CourseCpmkLink.cpmk_id)
+            .filter(CourseCpmkLink.course_id == course_id)
+            .all()
+        )
+        return [r[0] for r in rows]
+
+    def list_cpmks_by_ids(self, db: Session, cpmk_ids: list[UUID]) -> list[Cpmk]:
+        if not cpmk_ids:
+            return []
+        return db.query(Cpmk).filter(Cpmk.id.in_(cpmk_ids)).order_by(Cpmk.code).all()
+
+    def list_cpl_links_for_cpmks(self, db: Session, cpmk_ids: list[UUID]) -> list[CpmkCplLink]:
+        if not cpmk_ids:
+            return []
+        return db.query(CpmkCplLink).filter(CpmkCplLink.cpmk_id.in_(cpmk_ids)).all()
+
+    def list_sub_cpmks_for_cpmks(self, db: Session, cpmk_ids: list[UUID]) -> list[SubCpmk]:
+        if not cpmk_ids:
+            return []
+        return (
+            db.query(SubCpmk)
+            .filter(SubCpmk.cpmk_id.in_(cpmk_ids))
+            .order_by(SubCpmk.code)
+            .all()
+        )
+
+    def get_cpls_by_ids(self, db: Session, cpl_ids: list[UUID]) -> list[Cpl]:
+        if not cpl_ids:
+            return []
+        return db.query(Cpl).filter(Cpl.id.in_(cpl_ids)).all()
+
+
+curriculum_controller = CurriculumController()

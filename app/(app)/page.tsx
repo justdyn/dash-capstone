@@ -1,4 +1,5 @@
 import { DatabaseIcon } from "lucide-react"
+import { selectedCplCodes, unmetCplCodes } from "@/lib/cpl-filter"
 
 import {
   Empty,
@@ -10,17 +11,17 @@ import {
 
 export default function DashboardPage() {
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-semibold">Dashboard</h1>
+    <div className="@container/main flex flex-col gap-4 md:gap-6">
+      <h1 className="text-2xl font-semibold tracking-tight">Dasbor</h1>
       <Empty className="border">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <DatabaseIcon />
           </EmptyMedia>
-          <EmptyTitle>No achievement data yet</EmptyTitle>
+          <EmptyTitle>Belum ada data pencapaian</EmptyTitle>
           <EmptyDescription>
-            Import assessment scores and configure CPL–CPMK mapping to see
-            attainment KPIs here.
+            Impor nilai penilaian dan konfigurasi pemetaan CPL–CPMK untuk melihat
+            indikator pencapaian di sini.
           </EmptyDescription>
         </EmptyHeader>
       </Empty>

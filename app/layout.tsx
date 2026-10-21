@@ -1,4 +1,4 @@
-import { Geist_Mono, Inter } from "next/font/google"
+import { Geist, Geist_Mono } from "next/font/google"
 
 import "./globals.css"
 import { ThemeProvider } from "@/components/theme-provider"
@@ -6,7 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip"
 import { SessionProvider } from "@/hooks/use-session"
 import { cn } from "@/lib/utils"
 
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
+const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist" })
 
 const fontMono = Geist_Mono({
   subsets: ["latin"],
@@ -22,7 +22,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("antialiased", fontMono.variable, "font-sans", inter.variable)}
+      className={cn("antialiased", fontMono.variable, geistSans.variable, "font-sans")}
     >
       <body>
         <ThemeProvider>

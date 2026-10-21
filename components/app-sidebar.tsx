@@ -1,5 +1,6 @@
 "use client"
 
+import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 
@@ -15,39 +16,49 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar"
+import { useLayoutPrefs } from "@/hooks/use-layout-prefs"
 import { useSession } from "@/hooks/use-session"
+import { mainNav, isNavActive, visibleNav } from "@/lib/main-nav"
 import {
-  ChartColumnIcon,
   DatabaseIcon,
   FileOutputIcon,
   LayoutDashboardIcon,
   MapIcon,
 } from "lucide-react"
 
-const mainNav = [
-  { title: "Dashboard", url: "/", icon: LayoutDashboardIcon },
-  { title: "Import", url: "/import", icon: DatabaseIcon, adminOnly: true },
-  { title: "Mapping", url: "/mapping", icon: MapIcon, adminOnly: true },
-  { title: "Export", url: "/export", icon: FileOutputIcon },
-]
+const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+  "/": LayoutDashboardIcon,
+  "/import": DatabaseIcon,
+  "/mapping": MapIcon,
+  "/export": FileOutputIcon,
+}
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname()
   const { user } = useSession()
+  const prefs = useLayoutPrefs()
   const isAdmin = user?.role === "admin"
 
-  const items = mainNav.filter((item) => !item.adminOnly || isAdmin)
+  const items = visibleNav(isAdmin)
 
   return (
-    <Sidebar variant="inset" {...props}>
+    <Sidebar
+      {...props}
+      variant={prefs.sidebar_variant}
+      collapsible={prefs.sidebar_collapsible}
+    >
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
             <SidebarMenuButton size="lg" asChild>
               <Link href="/">
-                <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                  <ChartColumnIcon className="size-4" />
-                </div>
+                <Image
+                  src="/logo/logo.png"
+                  alt="Sistem Informasi"
+                  width={32}
+                  height={32}
+                  className="size-8 shrink-0 rounded-lg"
+                />
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-medium">dash-capstone</span>
                   <span className="truncate text-xs">CPL–CPMK</span>
@@ -62,14 +73,15 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
           <SidebarGroupLabel>Menu</SidebarGroupLabel>
           <SidebarMenu>
             {items.map((item) => {
-              const Icon = item.icon
-              const active =
-                item.url === "/"
-                  ? pathname === "/"
-                  : pathname === item.url || pathname.startsWith(`${item.url}/`)
+              const Icon = iconMap[item.url] || LayoutDashboardIcon
+              const active = isNavActive(pathname, item.url)
               return (
                 <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
+                  <SidebarMenuButton
+                    asChild
+                    isActive={active}
+                    tooltip={item.title}
+                  >
                     <Link href={item.url}>
                       <Icon />
                       <span>{item.title}</span>

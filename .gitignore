@@ -48,6 +48,7 @@ next-env.d.ts
 # version manager
 .nvmrc
 .python-version
+.npmrc
 
 # python / backend
 __pycache__/
@@ -66,6 +67,9 @@ venv/
 htmlcov/
 *.sqlite3
 
+# graphify
+graphify-out
+
 # ai stuff
 skills-lock.json
 .agents
@@ -73,3 +77,7 @@ skills-lock.json
 .cursor
 AGENTS.md
 CLAUDE.md
+tmp
+playwright-bug-discovery.mjs
+playwright-bug-discovery.cjs
+tmp_detect.py

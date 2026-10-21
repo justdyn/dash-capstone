@@ -1,0 +1,50 @@
+{
+  "course_code": "SI2514024",
+  "course_name": "Pemrograman Web",
+  "cpls": [
+    {
+      "code": "CPL-08",
+      "title": "Mampu merancang solusi berbasis teknologi informasi"
+    },
+    {
+      "code": "CPL-10",
+      "title": "Mampu berkomunikasi dan bekerja dalam tim"
+    }
+  ],
+  "cpmks": [
+    {
+      "code": "CPMK-PW-01",
+      "title": "Menguasai konsep dasar pengembangan aplikasi web",
+      "cpl_contributions": [
+        { "cpl_code": "CPL-08", "weight": 0.7 },
+        { "cpl_code": "CPL-10", "weight": 0.3 }
+      ]
+    },
+    {
+      "code": "CPMK-PW-02",
+      "title": "Menerapkan praktik pengembangan web modern dan evaluasi",
+      "cpl_contributions": [{ "cpl_code": "CPL-08", "weight": 1.0 }]
+    }
+  ],
+  "sub_cpmks": [
+    { "code": "SUB-PW-01", "cpmk_code": "CPMK-PW-01", "title": "Kuis Minggu 1-2", "simkur_code": "24828" },
+    { "code": "SUB-PW-02", "cpmk_code": "CPMK-PW-01", "title": "Checkpoint Praktikum Minggu 1-2", "simkur_code": "24829" },
+    { "code": "SUB-PW-03", "cpmk_code": "CPMK-PW-01", "title": "Tugas 1 Milestone M1 Fondasi Data", "simkur_code": "24830" },
+    { "code": "SUB-PW-04", "cpmk_code": "CPMK-PW-01", "title": "Kuis Minggu 4", "simkur_code": "24858" },
+    { "code": "SUB-PW-05", "cpmk_code": "CPMK-PW-01", "title": "Checkpoint Praktikum Minggu 4", "simkur_code": "24859" },
+    { "code": "SUB-PW-06", "cpmk_code": "CPMK-PW-01", "title": "Kuis Minggu 5-6", "simkur_code": "24860" },
+    { "code": "SUB-PW-07", "cpmk_code": "CPMK-PW-01", "title": "Checkpoint Praktikum Minggu 5-6", "simkur_code": "24861" },
+    { "code": "SUB-PW-08", "cpmk_code": "CPMK-PW-01", "title": "Tugas 2 Milestone M2 Akses dan Keamanan", "simkur_code": "24862" },
+    { "code": "SUB-PW-09", "cpmk_code": "CPMK-PW-02", "title": "UTS Demo dan Code Walkthrough", "simkur_code": "25180" },
+    { "code": "SUB-PW-10", "cpmk_code": "CPMK-PW-02", "title": "Kuis Minggu 9 dan 11", "simkur_code": "25181" },
+    { "code": "SUB-PW-11", "cpmk_code": "CPMK-PW-02", "title": "Checkpoint Praktikum Minggu 9 dan 11", "simkur_code": "25182" },
+    { "code": "SUB-PW-12", "cpmk_code": "CPMK-PW-02", "title": "Tugas 3 Milestone M3 Alur Akademik Penuh", "simkur_code": "25183" },
+    { "code": "SUB-PW-13", "cpmk_code": "CPMK-PW-02", "title": "Tugas 4 Milestone M4 Production Ready", "simkur_code": "25184" },
+    { "code": "SUB-PW-14", "cpmk_code": "CPMK-PW-02", "title": "UAS Fungsionalitas dan Implementasi Konsep", "simkur_code": "25185" },
+    { "code": "SUB-PW-15", "cpmk_code": "CPMK-PW-02", "title": "Kuis Minggu 13-15", "simkur_code": "25186" },
+    { "code": "SUB-PW-16", "cpmk_code": "CPMK-PW-02", "title": "Checkpoint Praktikum Minggu 13-15", "simkur_code": "25187" },
+    { "code": "SUB-PW-17", "cpmk_code": "CPMK-PW-02", "title": "Review Peer Review Antar Kelompok", "simkur_code": "25188" },
+    { "code": "SUB-PW-18", "cpmk_code": "CPMK-PW-02", "title": "UAS Pemahaman dan Kontribusi Individu", "simkur_code": "25189" },
+    { "code": "SUB-PW-19", "cpmk_code": "CPMK-PW-02", "title": "UAS Kualitas Kode Laporan dan Presentasi", "simkur_code": "25190" }
+  ]
+}
