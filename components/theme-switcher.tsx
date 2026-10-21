@@ -14,13 +14,13 @@ function isThemeName(value: string | undefined): value is ThemeName {
   return THEME_CYCLE.some((item) => item === value)
 }
 
+function subscribeMounted() {
+  return () => {}
+}
+
 export function ThemeSwitcher() {
   const { theme, setTheme } = useTheme()
-  const [mounted, setMounted] = React.useState(false)
-
-  React.useEffect(() => {
-    setMounted(true)
-  }, [])
+  const mounted = React.useSyncExternalStore(subscribeMounted, () => true, () => false)
 
   const current: ThemeName = isThemeName(theme) ? theme : "system"
 

@@ -18,7 +18,7 @@ import {
 } from "@/components/ui/sidebar"
 import { useLayoutPrefs } from "@/hooks/use-layout-prefs"
 import { useSession } from "@/hooks/use-session"
-import { mainNav, isNavActive, visibleNav } from "@/lib/main-nav"
+import { isNavActive, visibleNav } from "@/lib/main-nav"
 import {
   DatabaseIcon,
   FileOutputIcon,

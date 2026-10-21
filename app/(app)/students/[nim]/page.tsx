@@ -191,57 +191,67 @@ export default function StudentCplPage() {
   const [error, setError] = React.useState<string | null>(null)
   const [pending, setPending] = React.useState(true)
   const [refreshing, setRefreshing] = React.useState(false)
+  const [reloadKey, setReloadKey] = React.useState(0)
 
   const nim = params.nim as string
   const courseCode = searchParams.get("course_code") ?? ""
   const semester = searchParams.get("semester") ?? undefined
   const portfolioMode = !courseCode
 
-  const load = React.useCallback(async () => {
-    const token = getToken()
-    if (!token) {
-      setPending(false)
-      setError("Masuk untuk melihat pencapaian mahasiswa.")
-      return
-    }
-    setError(null)
-    try {
-      if (portfolioMode) {
-        const res = await fetchStudentPortfolio(token, nim, semester)
-        setPortfolioCourses(res.courses)
-        setCourseData(null)
-        setDisplayName(res.name)
-        setFormulaVersion(res.formula_version)
-      } else {
-        const res = await fetchStudentCplBreakdown(
-          token,
-          nim,
-          courseCode,
-          semester
-        )
-        setCourseData(res)
-        setPortfolioCourses(null)
-        setDisplayName(res.name)
-        setFormulaVersion(res.formula_version)
-      }
-    } catch (e) {
-      setCourseData(null)
-      setPortfolioCourses(null)
-      setError(e instanceof Error ? e.message : "Gagal memuat rincian mahasiswa")
-    } finally {
-      setPending(false)
-      setRefreshing(false)
-    }
-  }, [nim, courseCode, semester, portfolioMode])
-
-  const onRefresh = React.useCallback(() => {
-    setRefreshing(true)
-    void load()
-  }, [load])
-
   React.useEffect(() => {
-    void load()
-  }, [load])
+    let cancelled = false
+    void (async () => {
+      const token = getToken()
+      if (!token) {
+        if (!cancelled) {
+          setPending(false)
+          setError("Masuk untuk melihat pencapaian mahasiswa.")
+        }
+        return
+      }
+      if (!cancelled) setError(null)
+      try {
+        if (portfolioMode) {
+          const res = await fetchStudentPortfolio(token, nim, semester)
+          if (cancelled) return
+          setPortfolioCourses(res.courses)
+          setCourseData(null)
+          setDisplayName(res.name)
+          setFormulaVersion(res.formula_version)
+        } else {
+          const res = await fetchStudentCplBreakdown(
+            token,
+            nim,
+            courseCode,
+            semester
+          )
+          if (cancelled) return
+          setCourseData(res)
+          setPortfolioCourses(null)
+          setDisplayName(res.name)
+          setFormulaVersion(res.formula_version)
+        }
+      } catch (e) {
+        if (cancelled) return
+        setCourseData(null)
+        setPortfolioCourses(null)
+        setError(e instanceof Error ? e.message : "Gagal memuat rincian mahasiswa")
+      } finally {
+        if (!cancelled) {
+          setPending(false)
+          setRefreshing(false)
+        }
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [nim, courseCode, semester, portfolioMode, reloadKey])
+
+  function onRefresh() {
+    setRefreshing(true)
+    setReloadKey((key) => key + 1)
+  }
 
   const backParams = new URLSearchParams()
   if (courseCode) backParams.set("course_code", courseCode)

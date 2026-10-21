@@ -1,5 +1,4 @@
 import { DatabaseIcon } from "lucide-react"
-import { selectedCplCodes, unmetCplCodes } from "@/lib/cpl-filter"
 
 import {
   Empty,

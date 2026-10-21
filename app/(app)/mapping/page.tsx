@@ -2,7 +2,7 @@
 
 import * as React from "react"
 
-import { fetchCourseMapping, fetchMe, seedDefaultMapping } from "@/lib/api"
+import { fetchCourseMapping, fetchMe, getToken, seedDefaultMapping } from "@/lib/api"
 import type { CourseMapping, User } from "@/lib/types"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -26,31 +26,39 @@ export default function MappingPage() {
   const [seeding, setSeeding] = React.useState(false)
   const [seedNote, setSeedNote] = React.useState<string | null>(null)
 
-  const load = React.useCallback(async () => {
-    const token = sessionStorage.getItem("dash_access_token")
-    if (!token) {
-      setPending(false)
-      setError("Masuk untuk melihat pemetaan.")
-      return
-    }
-    setError(null)
-    try {
-      setUser(await fetchMe(token))
-      setMapping(await fetchCourseMapping(token, DEFAULT_COURSE))
-    } catch (e) {
-      setMapping(null)
-      setError(e instanceof Error ? e.message : "Gagal memuat pemetaan")
-    } finally {
-      setPending(false)
+  React.useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      const token = getToken()
+      if (!token) {
+        if (!cancelled) {
+          setPending(false)
+          setError("Masuk untuk melihat pemetaan.")
+        }
+        return
+      }
+      if (!cancelled) setError(null)
+      try {
+        const me = await fetchMe(token)
+        const next = await fetchCourseMapping(token, DEFAULT_COURSE)
+        if (cancelled) return
+        setUser(me)
+        setMapping(next)
+      } catch (e) {
+        if (cancelled) return
+        setMapping(null)
+        setError(e instanceof Error ? e.message : "Gagal memuat pemetaan")
+      } finally {
+        if (!cancelled) setPending(false)
+      }
+    })()
+    return () => {
+      cancelled = true
     }
   }, [])
 
-  React.useEffect(() => {
-    void load()
-  }, [load])
-
   async function onSeed() {
-    const token = sessionStorage.getItem("dash_access_token")
+    const token = getToken()
     if (!token) return
     setSeeding(true)
     setSeedNote(null)

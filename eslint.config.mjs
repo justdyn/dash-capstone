@@ -12,6 +12,11 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Vendored reference and local scratch. Gitignored; not app source.
+    ".docs/**",
+    "tmp/**",
+    "playwright-bug-discovery.cjs",
+    "playwright-bug-discovery.mjs",
   ]),
 ]);
 
