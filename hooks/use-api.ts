@@ -19,7 +19,7 @@ export function useApi<T>(path: string | null) {
   useEffect(() => {
     if (!path) return
     const ac = new AbortController()
-    setSlot({ path, data: null, error: null, loading: true })
+    setTimeout(() => setSlot({ path, data: null, error: null, loading: true }), 0)
     apiGet<T>(path, ac.signal)
       .then((body) => {
         if (!ac.signal.aborted) setSlot({ path, data: body, error: null, loading: false })
