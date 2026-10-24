@@ -88,7 +88,7 @@ export default function ImportPage() {
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">Impor</h1>
         <p className="text-sm text-muted-foreground">
-          Unggah lembar Nilai Mahasiswa untuk satu mata kuliah dan satu semester.
+          Unggah lembar Nilai Mahasiswa untuk satu mata kuliah, satu semester, dan satu angkatan.
         </p>
       </div>
       {listError ? (

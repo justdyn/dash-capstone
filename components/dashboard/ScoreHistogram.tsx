@@ -1,0 +1,68 @@
+"use client"
+
+import { useState } from "react"
+import { BarChart } from "recharts"
+
+import { Button } from "@/components/ui/button"
+import {
+  ChartBar,
+  ChartCartesianGrid,
+  ChartContainer,
+  ChartTooltip,
+  ChartTooltipContent,
+  ChartXAxis,
+  ChartYAxis,
+  type ChartConfig,
+} from "@/components/ui/chart"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
+import type { DistributionResp } from "@/lib/types"
+
+const config = { count: { label: "Jumlah", color: "var(--chart-1)" } } satisfies ChartConfig
+
+export function ScoreHistogram({ data }: { data: DistributionResp }) {
+  const [asTable, setAsTable] = useState(false)
+  if (data.bins.length === 0) return null
+  const rows = data.bins.map((bin) => ({ label: `${bin.lo}–${bin.hi}`, count: bin.count }))
+  return (
+    <div className="flex flex-col gap-2">
+      <Button type="button" variant="outline" size="sm" className="self-end" onClick={() => setAsTable((v) => !v)}>
+        {asTable ? "Tampilkan sebagai grafik" : "Tampilkan sebagai tabel"}
+      </Button>
+      {asTable ? (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Rentang</TableHead>
+              <TableHead className="text-right">Jumlah</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {rows.map((row) => (
+              <TableRow key={row.label}>
+                <TableCell>{row.label}</TableCell>
+                <TableCell className="text-right font-mono">{row.count}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      ) : (
+        <ChartContainer config={config} className="aspect-auto h-56 w-full">
+          <BarChart data={rows}>
+            <ChartCartesianGrid vertical={false} />
+            <ChartXAxis dataKey="label" tickLine={false} axisLine={false} />
+            <ChartYAxis allowDecimals={false} tickLine={false} axisLine={false} />
+            <ChartTooltip content={<ChartTooltipContent />} />
+            <ChartBar dataKey="count" fill="var(--color-count)" radius={4} />
+          </BarChart>
+        </ChartContainer>
+      )}
+    </div>
+  )
+}

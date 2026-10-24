@@ -1,7 +1,9 @@
+from fastapi import status
 from sqlalchemy.orm import Session
 
 from app.controllers.curriculum import curriculum_controller
-from app.exceptions import UserNotFoundError
+from app.services.cpl_aggregate import FORMULA_VERSION, WEIGHT_SOURCE_COMPONENT_SUM
+from app.exceptions import AppException, UserNotFoundError
 from app.schemas.curriculum import (
     CourseMappingRead,
     CplContributionRead,
@@ -56,5 +58,17 @@ def get_course_mapping(db: Session, course_code: str) -> CourseMappingRead:
     return CourseMappingRead(
         course_code=course.code,
         course_name=course.name,
+        mapping_status=course.mapping_status,
+        formula_version=FORMULA_VERSION,
+        weight_source=WEIGHT_SOURCE_COMPONENT_SUM,
         cpmks=tree,
     )
+
+
+def set_mapping_status(db: Session, course_code: str, mapping_status: str) -> CourseMappingRead:
+    course = curriculum_controller.get_course_by_code(db, course_code.upper())
+    if course is None:
+        raise AppException(status.HTTP_404_NOT_FOUND, "Course not found")
+    course.mapping_status = mapping_status
+    db.commit()
+    return get_course_mapping(db, course.code)

@@ -23,13 +23,13 @@ import {
   DatabaseIcon,
   FileOutputIcon,
   LayoutDashboardIcon,
-  MapIcon,
+  UsersIcon,
 } from "lucide-react"
 
 const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   "/": LayoutDashboardIcon,
+  "/students": UsersIcon,
   "/import": DatabaseIcon,
-  "/mapping": MapIcon,
   "/export": FileOutputIcon,
 }
 
@@ -69,29 +69,39 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
         </SidebarMenu>
       </SidebarHeader>
       <SidebarContent>
-        <SidebarGroup>
-          <SidebarGroupLabel>Menu</SidebarGroupLabel>
-          <SidebarMenu>
-            {items.map((item) => {
-              const Icon = iconMap[item.url] || LayoutDashboardIcon
-              const active = isNavActive(pathname, item.url)
-              return (
-                <SidebarMenuItem key={item.title}>
-                  <SidebarMenuButton
-                    asChild
-                    isActive={active}
-                    tooltip={item.title}
-                  >
-                    <Link href={item.url}>
-                      <Icon />
-                      <span>{item.title}</span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              )
-            })}
-          </SidebarMenu>
-        </SidebarGroup>
+        {(() => {
+          const groups: { label: string; items: typeof items }[] = []
+          items.forEach((item) => {
+            const existing = groups.find((g) => g.label === item.group)
+            if (existing) existing.items.push(item)
+            else groups.push({ label: item.group, items: [item] })
+          })
+          return groups.map((group) => (
+            <SidebarGroup key={group.label}>
+              <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+              <SidebarMenu>
+                {group.items.map((item) => {
+                  const Icon = iconMap[item.url] || LayoutDashboardIcon
+                  const active = isNavActive(pathname, item.url)
+                  return (
+                    <SidebarMenuItem key={item.title}>
+                      <SidebarMenuButton
+                        asChild
+                        isActive={active}
+                        tooltip={item.title}
+                      >
+                        <Link href={item.url}>
+                          <Icon />
+                          <span>{item.title}</span>
+                        </Link>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )
+                })}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))
+        })()}
       </SidebarContent>
       <SidebarFooter>
         <NavUser />

@@ -38,7 +38,14 @@ class CpmkTreeRead(BaseModel):
 class CourseMappingRead(BaseModel):
     course_code: str
     course_name: str | None = None
+    mapping_status: str = "ESTIMASI"
+    formula_version: str
+    weight_source: str
     cpmks: list[CpmkTreeRead] = Field(default_factory=list)
+
+
+class MappingStatusWrite(BaseModel):
+    mapping_status: str = Field(pattern="^(ESTIMASI|RESMI)$")
 
 
 class MappingSeedResult(BaseModel):

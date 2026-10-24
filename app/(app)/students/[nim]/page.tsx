@@ -8,7 +8,7 @@ import {
   fetchStudentPortfolio,
   getToken,
 } from "@/lib/api"
-import type { StudentCplBreakdown, StudentCplItem } from "@/lib/types"
+import type { StudentCplBreakdown, StudentCplItem, StudentPortfolioTerm, CplTimelineItem } from "@/lib/types"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -36,6 +36,18 @@ import {
 } from "@/components/ui/table"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
+import {
+  ChartContainer,
+  ChartBar,
+  ChartLine,
+  ChartXAxis,
+  ChartYAxis,
+  ChartReferenceLine,
+  ChartLegend,
+  ChartLegendContent,
+} from "@/components/ui/chart"
+import { BarChart } from "recharts"
+import { LineChart } from "recharts"
 import { ArrowLeftIcon, GraduationCapIcon, BookOpenIcon } from "lucide-react"
 import Link from "next/link"
 
@@ -44,19 +56,54 @@ function StudentCourseBreakdown({ data }: { data: StudentCplBreakdown }) {
   const hasCpmks = data.cpmks.length > 0
   const showStatus = data.threshold_percent != null
 
+  const scores = data.scores ?? []
   if (!hasCpls && !hasCpmks) {
+    if (scores.length === 0) {
+      return (
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyMedia variant="icon">
+              <GraduationCapIcon />
+            </EmptyMedia>
+            <EmptyTitle>Belum ada data pencapaian</EmptyTitle>
+            <EmptyDescription>
+              Tidak ada rekaman CPL atau CPMK untuk mata kuliah dan semester ini.
+            </EmptyDescription>
+          </EmptyHeader>
+        </Empty>
+      )
+    }
     return (
-      <Empty className="border">
-        <EmptyHeader>
-          <EmptyMedia variant="icon">
-            <GraduationCapIcon />
-          </EmptyMedia>
-          <EmptyTitle>Belum ada data pencapaian</EmptyTitle>
-          <EmptyDescription>
-            Tidak ada rekaman CPL atau CPMK untuk mata kuliah dan semester ini.
-          </EmptyDescription>
-        </EmptyHeader>
-      </Empty>
+      <Card>
+        <CardHeader>
+          <CardTitle>Nilai komponen</CardTitle>
+          <CardDescription>
+            Nilai impor untuk {data.course_code}
+            {data.semester ? ` (${data.semester})` : ""}. Mata kuliah ini belum
+            terhubung ke CPMK.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Komponen</TableHead>
+                <TableHead className="text-right">Nilai</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {scores.map((row) => (
+                <TableRow key={row.code}>
+                  <TableCell>{row.label?.replaceAll("\n", " · ") ?? row.code}</TableCell>
+                  <TableCell className="text-right font-mono tabular-nums">
+                    {row.score != null ? row.score.toFixed(2) : "—"}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
     )
   }
 
@@ -100,9 +147,9 @@ function StudentCourseBreakdown({ data }: { data: StudentCplBreakdown }) {
                     </TableCell>
                     {showStatus && (
                       <TableCell className="text-right">
-                        {cpl.percent == null ? (
+                        {cpl.met_threshold == null ? (
                           <Badge variant="outline">n/a</Badge>
-                        ) : cpl.percent >= data.threshold_percent! ? (
+                        ) : cpl.met_threshold ? (
                           <Badge variant="secondary">Tercapai</Badge>
                         ) : (
                           <Badge variant="destructive">Belum tercapai</Badge>
@@ -177,6 +224,106 @@ function StudentCourseBreakdown({ data }: { data: StudentCplBreakdown }) {
   )
 }
 
+function SemesterTrendSection({
+  data,
+  showTable,
+  onToggle,
+}: {
+  data: CplTimelineItem[]
+  showTable: boolean
+  onToggle: () => void
+}) {
+  if (data.length === 0) {
+    return (
+      <section className="flex flex-col gap-4 md:gap-6">
+        <h2 className="text-lg font-medium">Semester 1–8</h2>
+        <Empty className="border">
+          <EmptyHeader>
+            <EmptyTitle>Belum ada tren semester.</EmptyTitle>
+          </EmptyHeader>
+        </Empty>
+      </section>
+    )
+  }
+  const seriesColors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"]
+  const semesters = [1, 2, 3, 4, 5, 6, 7, 8]
+  const rows = semesters.map((n) => {
+    const obj: Record<string, number | null> & { semester: number } = { semester: n }
+    data.forEach((s) => {
+      const pt = s.points.find((p) => p.study_semester === n)
+      obj[s.code] = pt && pt.percent != null ? pt.percent : null
+    })
+    return obj
+  })
+  const config = data.reduce((acc, s, i) => {
+    acc[s.code] = { label: s.code, color: seriesColors[i % seriesColors.length] }
+    return acc
+  }, {} as Record<string, { label: string; color: string }>)
+  return (
+    <section className="flex flex-col gap-4 md:gap-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-medium">Semester 1–8</h2>
+        <Button variant="outline" size="sm" onClick={onToggle}>
+          {showTable ? "Tampilkan sebagai grafik" : "Tampilkan sebagai tabel"}
+        </Button>
+      </div>
+      {showTable ? (
+        <div className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>CPL</TableHead>
+                {semesters.map((n) => (
+                  <TableHead key={n} className="text-center font-mono">{n}</TableHead>
+                ))}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.map((item) => (
+                <TableRow key={item.code}>
+                  <TableCell className="font-mono text-sm">{item.code}</TableCell>
+                  {semesters.map((n) => {
+                    const pt = item.points.find((p) => p.study_semester === n)
+                    return (
+                      <TableCell key={n} className="text-center font-mono tabular-nums">
+                        {pt && pt.percent != null ? pt.percent.toFixed(2) : "—"}
+                      </TableCell>
+                    )
+                  })}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      ) : (
+        <Card>
+          <CardContent className="p-4">
+            <ChartContainer className="aspect-auto h-64 w-full" config={config}>
+              <LineChart data={rows}>
+                <ChartXAxis dataKey="semester" tick={{ fontSize: 12 }} />
+                <ChartYAxis domain={[0, 100]} />
+                <ChartLegend content={<ChartLegendContent />} />
+                {data.map((item, i) => (
+                  <ChartLine
+                    key={item.code}
+                    type="monotone"
+                    dataKey={item.code}
+                    name={item.code}
+                    stroke={seriesColors[i % seriesColors.length]}
+                    strokeWidth={2}
+                    connectNulls={false}
+                    dot={{ r: 3 }}
+                  />
+                ))}
+              </LineChart>
+            </ChartContainer>
+          </CardContent>
+        </Card>
+      )}
+    </section>
+  )
+}
+
 export default function StudentCplPage() {
   const params = useParams()
   const searchParams = useSearchParams()
@@ -186,6 +333,13 @@ export default function StudentCplPage() {
   const [portfolioCourses, setPortfolioCourses] = React.useState<
     StudentCplBreakdown[] | null
   >(null)
+  const [portfolioAngkatan, setPortfolioAngkatan] = React.useState<number | null>(null)
+  const [portfolioTerms, setPortfolioTerms] = React.useState<StudentPortfolioTerm[] | null>(null)
+  const [cplProfile, setCplProfile] = React.useState<{ code: string; title: string; percent: number | null; met_threshold: boolean }[] | null>(null)
+  const [thresholdPercent, setThresholdPercent] = React.useState<number | null>(null)
+  const [cplTimeline, setCplTimeline] = React.useState<{ code: string; title: string; points: { study_semester: number; percent: number | null; met_threshold: boolean }[] }[] | null>(null)
+  const [showCplTable, setShowCplTable] = React.useState(false)
+  const [showSemesterTable, setShowSemesterTable] = React.useState(false)
   const [displayName, setDisplayName] = React.useState<string | null>(null)
   const [formulaVersion, setFormulaVersion] = React.useState<string>("")
   const [error, setError] = React.useState<string | null>(null)
@@ -215,6 +369,11 @@ export default function StudentCplPage() {
           const res = await fetchStudentPortfolio(token, nim, semester)
           if (cancelled) return
           setPortfolioCourses(res.courses)
+          setPortfolioAngkatan(res.angkatan)
+          setPortfolioTerms(res.terms)
+          setCplProfile(res.cpl_profile ?? null)
+          setThresholdPercent(res.threshold_percent ?? null)
+          setCplTimeline(res.cpl_timeline ?? null)
           setCourseData(null)
           setDisplayName(res.name)
           setFormulaVersion(res.formula_version)
@@ -228,6 +387,11 @@ export default function StudentCplPage() {
           if (cancelled) return
           setCourseData(res)
           setPortfolioCourses(null)
+          setPortfolioAngkatan(null)
+          setPortfolioTerms(null)
+          setCplProfile(null)
+          setThresholdPercent(null)
+          setCplTimeline(null)
           setDisplayName(res.name)
           setFormulaVersion(res.formula_version)
         }
@@ -235,6 +399,11 @@ export default function StudentCplPage() {
         if (cancelled) return
         setCourseData(null)
         setPortfolioCourses(null)
+        setPortfolioAngkatan(null)
+        setPortfolioTerms(null)
+        setCplProfile(null)
+        setThresholdPercent(null)
+        setCplTimeline(null)
         setError(e instanceof Error ? e.message : "Gagal memuat rincian mahasiswa")
       } finally {
         if (!cancelled) {
@@ -319,6 +488,23 @@ export default function StudentCplPage() {
               </span>
               <Separator className="h-4" orientation="vertical" />
               <span>Formula {formulaVersion}</span>
+              {portfolioMode && (
+                <>
+                  <Separator className="h-4" orientation="vertical" />
+                  <span>
+                    Angkatan {portfolioAngkatan != null ? portfolioAngkatan : "—"}
+                  </span>
+                  <Separator className="h-4" orientation="vertical" />
+                  <span>
+                    {(() => {
+                      const terms = portfolioTerms ?? []
+                      const nonNull = terms.map((t) => t.study_semester).filter((v): v is number => v != null)
+                      const n = nonNull.length ? Math.max(...nonNull) : null
+                      return n != null ? `semester ke-${n} (estimasi)` : "—"
+                    })()}
+                  </span>
+                </>
+              )}
             </div>
           </div>
           {!portfolioMode && (
@@ -332,6 +518,133 @@ export default function StudentCplPage() {
           Muat ulang
         </Button>
       </div>
+
+      {portfolioMode && (
+        <section className="flex flex-col gap-4 md:gap-6">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-medium">Profil CPL</h2>
+            {(cplProfile ?? []).length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowCplTable((s) => !s)}
+              >
+                {showCplTable ? "Tampilkan sebagai grafik" : "Tampilkan sebagai tabel"}
+              </Button>
+            )}
+          </div>
+          {(cplProfile ?? []).length === 0 ? (
+            <Empty className="border">
+              <EmptyHeader>
+                <EmptyTitle>Belum ada profil CPL.</EmptyTitle>
+              </EmptyHeader>
+            </Empty>
+          ) : showCplTable ? (
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>CPL</TableHead>
+                  <TableHead>Skor %</TableHead>
+                  <TableHead>Status</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {cplProfile!.map((item) => (
+                  <TableRow key={item.code}>
+                    <TableCell className="font-mono text-sm">{item.code}</TableCell>
+                    <TableCell className="font-mono tabular-nums">
+                      {item.percent != null ? item.percent.toFixed(2) : "—"}
+                    </TableCell>
+                    <TableCell>
+                      {item.met_threshold ? (
+                        <Badge variant="secondary">Tercapai</Badge>
+                      ) : (
+                        <Badge variant="destructive">Belum tercapai</Badge>
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          ) : (
+            <Card>
+              <CardContent className="p-4">
+                <ChartContainer className="aspect-auto h-64 w-full" config={{ series1: { color: "var(--chart-1)" } }}>
+                  <BarChart data={cplProfile ?? []}>
+                    <ChartXAxis dataKey="code" />
+                    <ChartYAxis domain={[0, 100]} />
+                    {thresholdPercent != null && (
+                      <ChartReferenceLine y={thresholdPercent} stroke="var(--chart-2)" />
+                    )}
+                    <ChartBar dataKey="percent" fill="var(--chart-1)" />
+                  </BarChart>
+                </ChartContainer>
+              </CardContent>
+            </Card>
+          )}
+        </section>
+      )}
+
+      {portfolioMode && (portfolioTerms ?? []).length > 0 && (() => {
+        const terms = portfolioTerms ?? []
+        const allCodes = Array.from(new Set(terms.flatMap((t) => t.cpmks.flatMap((c) => Object.keys(c.sub_cpmks)))))
+        allCodes.sort((a, b) => a.localeCompare(b))
+        const hasCodes = allCodes.length > 0
+        return (
+          <section className="flex flex-col gap-4 md:gap-6">
+            <h2 className="text-lg font-medium">MK × Sub-CPMK</h2>
+            {!hasCodes ? (
+              <Empty className="border">
+                <EmptyHeader>
+                  <EmptyTitle>Belum ada sub-CPMK.</EmptyTitle>
+                </EmptyHeader>
+              </Empty>
+            ) : (
+              <div className="overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>MK · Semester</TableHead>
+                      {allCodes.map((code) => (
+                        <TableHead key={code} className="font-mono text-xs">{code}</TableHead>
+                      ))}
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {terms.map((term) => (
+                      <TableRow key={term.course_code + "-" + (term.semester ?? "") + "-" + (term.study_semester ?? "")}>
+                        <TableCell className="font-medium whitespace-nowrap text-sm">
+                          {term.course_code} · {term.semester ?? "—"}
+                          {term.study_semester != null ? ` · semester ke-${term.study_semester} (estimasi)` : ""}
+                        </TableCell>
+                        {allCodes.map((code) => {
+                          const match = term.cpmks
+                            .map((c) => c.sub_cpmks[code])
+                            .filter((s): s is NonNullable<typeof s> => s != null)[0]
+                          const score = match?.score
+                          return (
+                            <TableCell key={code} className={score != null ? "bg-muted font-mono tabular-nums" : ""}>
+                              {score != null ? score.toFixed(2) : "—"}
+                            </TableCell>
+                          )
+                        })}
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </div>
+            )}
+          </section>
+        )
+      })()}
+
+      {portfolioMode && (
+        <SemesterTrendSection
+          data={cplTimeline ?? []}
+          showTable={showSemesterTable}
+          onToggle={() => setShowSemesterTable((s) => !s)}
+        />
+      )}
 
       {portfolioMode && portfolioCourses
         ? portfolioCourses.map((course) => (

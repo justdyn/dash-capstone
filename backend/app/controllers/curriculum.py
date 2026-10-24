@@ -93,7 +93,9 @@ class CurriculumController:
             row.simkur_code = simkur_code
         return row
 
-    def link_components_to_sub_cpmks(self, db: Session, course_id: UUID) -> int:
+    def link_components_to_sub_cpmks(
+        self, db: Session, course_id: UUID, extra: dict[str, UUID] | None = None
+    ) -> int:
         subs = (
             db.query(SubCpmk)
             .join(Cpmk, SubCpmk.cpmk_id == Cpmk.id)
@@ -105,14 +107,16 @@ class CurriculumController:
             .all()
         )
         by_simkur = {s.simkur_code: s for s in subs if s.simkur_code}
+        extra = extra or {}
         linked = 0
         for comp in (
             db.query(AssessmentComponent).filter(AssessmentComponent.course_id == course_id).all()
         ):
             sub = by_simkur.get(comp.simkur_code)
-            if sub is None:
+            target = sub.id if sub is not None else extra.get(comp.simkur_code)
+            if target is None:
                 continue
-            comp.sub_cpmk_id = sub.id
+            comp.sub_cpmk_id = target
             linked += 1
         return linked
 

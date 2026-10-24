@@ -3,12 +3,15 @@ from uuid import UUID
 
 from sqlalchemy import (
     JSON,
+    CheckConstraint,
     DateTime,
     ForeignKey,
+    Index,
     Numeric,
     String,
     UniqueConstraint,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -21,6 +24,11 @@ class Course(Base, UUIDMixin):
 
     code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
     name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    mapping_status: Mapped[str] = mapped_column(
+        String(16), nullable=False, default="ESTIMASI", server_default="ESTIMASI"
+    )
+
+    __table_args__ = (CheckConstraint("mapping_status IN ('ESTIMASI', 'RESMI')", name="ck_courses_mapping_status"),)
 
 
 class Student(Base, UUIDMixin):
@@ -28,6 +36,7 @@ class Student(Base, UUIDMixin):
 
     nim: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
     name: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    angkatan: Mapped[int | None] = mapped_column(nullable=True)
 
 
 class AssessmentComponent(Base, UUIDMixin):
@@ -68,6 +77,22 @@ class ImportBatch(Base, UUIDMixin):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     errors_json: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    semester_key: Mapped[int] = mapped_column(nullable=False, default=0, server_default="0")
+    component_weights: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    angkatan: Mapped[int | None] = mapped_column(nullable=True)
+
+    __table_args__ = (
+        Index("ix_import_batches_course_semester_key", "course_code", "semester_key"),
+        Index(
+            "uq_import_batches_success_scope",
+            "course_code",
+            "semester",
+            func.coalesce(class_section, ""),
+            unique=True,
+            sqlite_where=text("status = 'success'"),
+            postgresql_where=text("status = 'success'"),
+        ),
+    )
 
 
 class AssessmentScore(Base, UUIDMixin):

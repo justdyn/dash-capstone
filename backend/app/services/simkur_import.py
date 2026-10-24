@@ -7,6 +7,7 @@ Golden layout (`.docs/dummy-data.xlsx`, sheet `Nilai Mahasiswa`):
   row 4+: data rows
 """
 
+import json
 import re
 from io import BytesIO
 
@@ -14,9 +15,11 @@ from fastapi import status
 from openpyxl import load_workbook
 from sqlalchemy.orm import Session
 
+from app.controllers.curriculum import curriculum_controller
 from app.controllers.simkur import simkur_controller
 from app.exceptions import AppException, ImportValidationError
 from app.models.simkur import AssessmentScore, ImportBatch
+from app.services.semester_key import semester_key
 
 SHEET_NAME = "Nilai Mahasiswa"
 SKIP_KEYS = {"no", "nim", "nama_mahasiswa", "total", "nilai_huruf"}
@@ -27,18 +30,39 @@ RPS_RE = re.compile(
     r"RPS:\s*(?P<name>.+?)\s+-\s+(?P<code>[A-Za-z0-9]+)\s*\|\s*Kelas:\s*(?P<kelas>\S+)"
 )
 WEIGHT_RE = re.compile(r"^\d+(?:[.,]\d+)?$")
+SCORE_RE = re.compile(r"^\d+(?:[.,]\d+)?$")
+ANGKATAN_MIN = 2015
+ANGKATAN_MAX = 2035
 
 
 def _is_blank(value) -> bool:
     return value is None or (isinstance(value, str) and not value.strip())
 
 
+def _excel_text(value) -> str:
+    """Whole-number Excel cells are ids (NIM, Sim Kur code), not 10241001.0."""
+    if isinstance(value, bool):
+        return str(value).strip()
+    if isinstance(value, int):
+        return str(value)
+    if isinstance(value, float) and value.is_integer():
+        return str(int(value))
+    return str(value).strip()
+
+
 def _parse_score(value) -> float | None:
     if _is_blank(value):
         return None
-    if isinstance(value, bool) or not isinstance(value, (int, float, str)):
+    if isinstance(value, bool):
         raise TypeError(f"score is not a number: {value!r}")
-    return float(value)
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        text = value.strip()
+        if not SCORE_RE.match(text):
+            raise ValueError(f"score is not a number: {value!r}")
+        return float(text.replace(",", "."))
+    raise TypeError(f"score is not a number: {value!r}")
 
 
 def parse_simkur_workbook(data: bytes) -> dict:
@@ -93,7 +117,7 @@ def parse_simkur_workbook(data: bytes) -> dict:
     for idx, key in enumerate(key_row):
         if _is_blank(key):
             continue
-        key = str(key).strip().lower()
+        key = _excel_text(key).lower()
         if key == NIM_KEY:
             nim_col = idx
         elif key == NAME_KEY:
@@ -131,7 +155,7 @@ def parse_simkur_workbook(data: bytes) -> dict:
         if _is_blank(nim_value):
             errors.append({"row": row_idx, "column": NIM_KEY, "message": "NIM is required"})
             continue
-        nim = str(nim_value).strip()
+        nim = _excel_text(nim_value)
         if nim in seen_nims:
             errors.append(
                 {"row": row_idx, "column": NIM_KEY, "message": f"Duplicate NIM '{nim}'"}
@@ -187,6 +211,103 @@ def parse_simkur_workbook(data: bytes) -> dict:
     }
 
 
+def suggested_weights(data: bytes) -> dict[str, float]:
+    """Header hints only. The import form is the weight that gets stored."""
+    parsed = parse_simkur_workbook(data)
+    return {
+        comp["simkur_code"]: float(comp["weight"])
+        for comp in parsed.get("components") or []
+        if comp.get("weight") is not None
+    }
+
+
+def preview_simkur_workbook(data: bytes) -> dict:
+    parsed = parse_simkur_workbook(data)
+    if parsed.get("errors"):
+        raise ImportValidationError(parsed["errors"])
+    return {
+        "components": [
+            {
+                "simkur_code": comp["simkur_code"],
+                "label": comp["label"],
+                "suggested_weight": comp["weight"],
+            }
+            for comp in parsed.get("components") or []
+        ]
+    }
+
+
+def parse_weight_form(raw: str) -> dict:
+    if not raw.strip():
+        return {}
+    try:
+        data = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ImportValidationError(
+            [{"row": None, "column": "weights", "message": "Weights must be a JSON object"}]
+        ) from exc
+    if not isinstance(data, dict):
+        raise ImportValidationError(
+            [{"row": None, "column": "weights", "message": "Weights must be a JSON object"}]
+        )
+    return {str(key): value for key, value in data.items()}
+
+
+def _require_angkatan(year: int) -> int:
+    if year < ANGKATAN_MIN or year > ANGKATAN_MAX:
+        raise ImportValidationError(
+            [
+                {
+                    "row": None,
+                    "column": "angkatan",
+                    "message": f"Angkatan must be {ANGKATAN_MIN}-{ANGKATAN_MAX}",
+                }
+            ]
+        )
+    return year
+
+
+def _weights_for_components(components: list[dict], weights: dict) -> dict[str, float]:
+    errors: list[dict] = []
+    cleaned: dict[str, float] = {}
+    for comp in components:
+        code = comp["simkur_code"]
+        raw = weights.get(code)
+        if raw is None or (isinstance(raw, str) and not str(raw).strip()):
+            errors.append(
+                {
+                    "row": None,
+                    "column": code,
+                    "message": f"Component weight missing for '{code}'",
+                }
+            )
+            continue
+        try:
+            value = float(raw)
+        except (TypeError, ValueError):
+            errors.append(
+                {
+                    "row": None,
+                    "column": code,
+                    "message": f"Component weight missing for '{code}'",
+                }
+            )
+            continue
+        if value <= 0:
+            errors.append(
+                {
+                    "row": None,
+                    "column": code,
+                    "message": f"Component weight must be greater than 0 for '{code}'",
+                }
+            )
+            continue
+        cleaned[code] = value
+    if errors:
+        raise ImportValidationError(errors)
+    return cleaned
+
+
 def run_simkur_import(
     db: Session,
     data: bytes,
@@ -195,14 +316,25 @@ def run_simkur_import(
     course_code_override: str | None,
     class_section_override: str | None,
     created_by,
+    course_name_override: str | None = None,
+    weights: dict | None = None,
+    angkatan: int | None = None,
 ) -> ImportBatch:
     """Parse then persist in one transaction; re-import same key replaces prior batch."""
     parsed = parse_simkur_workbook(data)
     if parsed["errors"]:
         raise ImportValidationError(parsed["errors"])
+    if angkatan is None:
+        raise ImportValidationError(
+            [{"row": None, "column": "angkatan", "message": "Angkatan is required"}]
+        )
+    year = _require_angkatan(angkatan)
+    stored_weights = _weights_for_components(parsed["components"], weights or {})
 
     course_code = (course_code_override or parsed.get("course_code") or "").strip().upper()
     class_section = (class_section_override or parsed.get("class_section") or "").strip() or None
+    typed_name = (course_name_override or "").strip() or None
+    course_name = typed_name or (parsed.get("course_name") or "").strip() or None
     if not course_code:
         raise ImportValidationError(
             [
@@ -217,14 +349,17 @@ def run_simkur_import(
     # --- single transaction below: nothing persists until the final commit ---
     course = simkur_controller.get_course_by_code(db, course_code)
     if course is None:
-        course = simkur_controller.create_course(db, course_code, parsed.get("course_name"))
+        course = simkur_controller.create_course(db, course_code, course_name)
         db.flush()  # materialize course.id for FK use below
+    elif typed_name:
+        course.name = typed_name
 
     # Re-import same course_code + semester + class_section replaces prior batch.
     prior = simkur_controller.get_batches_by_key(db, course_code, semester, class_section)
     simkur_controller.delete_scores_of_batches(db, [b.id for b in prior])
     for b in prior:
         db.delete(b)
+    db.flush()
 
     batch = simkur_controller.create_batch(
         db,
@@ -238,6 +373,9 @@ def run_simkur_import(
         component_count=len(parsed["components"]),
         created_by=created_by,
         errors_json=None,
+        semester_key=semester_key(semester),
+        component_weights=stored_weights,
+        angkatan=year,
     )
     db.flush()  # materialize batch.id for FK use below
 
@@ -249,14 +387,19 @@ def run_simkur_import(
             )
         elif r["name"] and not students_by_nim[r["nim"]].name:
             students_by_nim[r["nim"]].name = r["name"]
+        students_by_nim[r["nim"]].angkatan = year
 
     components_by_code = simkur_controller.get_components_by_course(db, course.id)
     for c in parsed["components"]:
-        if c["simkur_code"] not in components_by_code:
+        existing = components_by_code.get(c["simkur_code"])
+        if existing is None:
             components_by_code[c["simkur_code"]] = simkur_controller.create_component(
-                db, course.id, c["simkur_code"], c["label"], c["weight"]
+                db, course.id, c["simkur_code"], c["label"], None
             )
+        elif c["label"]:
+            existing.label = c["label"]
     db.flush()  # materialize student/component ids for FK use below
+    curriculum_controller.link_components_to_sub_cpmks(db, course.id)
 
     db.add_all(
         AssessmentScore(

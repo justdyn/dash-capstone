@@ -1,14 +1,19 @@
 import io
+import json
 import pathlib
 
 from app.controllers.user import user_controller
 from app.models.simkur import Student
 from app.schemas.user import UserCreate
 from app.services.cpl_aggregate import (
+    FORMULA_VERSION,
     assert_weighted_mean_demo,
     derive_angkatan,
     get_course_cpl_summary,
     get_cpl_cpmk_contributors,
+    level1_sub_cpmk,
+    level2_cpmk,
+    level3_cpl,
 )
 
 GOLDEN_XLSX = pathlib.Path(__file__).resolve().parents[2] / ".docs" / "dummy-data.xlsx"
@@ -30,21 +35,42 @@ def _login(client, email: str) -> dict:
     }
 
 
-def _import_and_seed(client, headers) -> None:
-    files = {"file": ("dummy-data.xlsx", io.BytesIO(GOLDEN_XLSX.read_bytes()), XLSX_MIME)}
+def _import_and_seed(client, headers, db_session) -> None:
+    from app.services.curriculum_seed import apply_mapping_seed
+    from app.services.simkur_import import suggested_weights
+
+    raw = GOLDEN_XLSX.read_bytes()
+    files = {"file": ("dummy-data.xlsx", io.BytesIO(raw), XLSX_MIME)}
     r = client.post(
         "/api/v1/imports/simkur",
         headers=headers,
         files=files,
-        data={"semester": "2024/2025-1"},
+        data={
+            "semester": "2024/2025-1",
+            "angkatan": "2024",
+            "weights": json.dumps(suggested_weights(raw)),
+        },
     )
     assert r.status_code == 201, r.text
-    seed = client.post("/api/v1/mapping/seed", headers=headers)
-    assert seed.status_code == 201, seed.text
+    seeded = apply_mapping_seed(db_session)
+    assert seeded["cpl_count"] == 2
 
 
 def test_weighted_mean_self_check():
     assert_weighted_mean_demo()
+
+
+def test_formula_v2_worked_example():
+    """Literals from cpl-aggregation-formula-v2.md. Independent of the engine's DB path."""
+    sub_a = level1_sub_cpmk([60.0, 90.0], [10.0, 20.0])
+    sub_b = level1_sub_cpmk([70.0], [30.0])
+    assert sub_a == 80
+    assert sub_b == 70
+    assert level2_cpmk([sub_a, sub_b], [30.0, 30.0]) == 75
+    assert level2_cpmk([sub_a, sub_b], [60.0, 40.0]) == 76
+    assert level3_cpl([75.0, 85.0], [60.0, 40.0]) == 79
+    assert level1_sub_cpmk([None, 0.0], [10.0, 10.0]) == 0
+    assert FORMULA_VERSION == "cpl-aggregate-v2"
 
 
 def test_derive_angkatan_known_sample():
@@ -79,7 +105,7 @@ def test_course_cpl_summary_angkatan_filter(client, db_session):
     """
     _make_admin(db_session, "angk-admin@example.com")
     headers = _login(client, "angk-admin@example.com")
-    _import_and_seed(client, headers)
+    _import_and_seed(client, headers, db_session)
 
     # Unfiltered summary (all students are angkatan 2024 per golden data)
     unfiltered = get_course_cpl_summary(db_session, "SI2514024", "2024/2025-1")
@@ -105,11 +131,30 @@ def test_course_cpl_summary_angkatan_filter(client, db_session):
         assert c["met_threshold"] is False
 
 
+def test_angkatan_filter_uses_stored_entry_year(client, db_session):
+    """students.angkatan is the year joined. A NIM that still encodes 2024 must not override it."""
+    _make_admin(db_session, "stored-angk@example.com")
+    headers = _login(client, "stored-angk@example.com")
+    _import_and_seed(client, headers, db_session)
+
+    student = db_session.query(Student).filter(Student.nim.like("1024%")).first()
+    assert student is not None
+    assert student.angkatan == 2024
+    student.angkatan = 2019
+    db_session.commit()
+
+    unfiltered = get_course_cpl_summary(db_session, "SI2514024", "2024/2025-1")
+    only_2019 = get_course_cpl_summary(db_session, "SI2514024", "2024/2025-1", angkatan=2019)
+    still_2024 = get_course_cpl_summary(db_session, "SI2514024", "2024/2025-1", angkatan=2024)
+    assert only_2019["student_count"] >= 1
+    assert still_2024["student_count"] < unfiltered["student_count"]
+
+
 def test_course_cpl_summary_no_angkatan_param_same_as_none(client, db_session):
     """Omitting angkatan gives same result as angkatan=None (backward compat)."""
     _make_admin(db_session, "compat-admin@example.com")
     headers = _login(client, "compat-admin@example.com")
-    _import_and_seed(client, headers)
+    _import_and_seed(client, headers, db_session)
 
     r_none = client.get(
         "/api/v1/aggregates/cpl",
@@ -130,7 +175,7 @@ def test_course_cpl_summary_no_angkatan_param_same_as_none(client, db_session):
 def test_course_cpl_summary_after_import(client, db_session):
     _make_admin(db_session, "agg-admin@example.com")
     headers = _login(client, "agg-admin@example.com")
-    _import_and_seed(client, headers)
+    _import_and_seed(client, headers, db_session)
 
     r = client.get(
         "/api/v1/aggregates/cpl",
@@ -150,7 +195,7 @@ def test_course_cpl_summary_after_import(client, db_session):
 def test_student_breakdown(client, db_session):
     _make_admin(db_session, "agg-stu@example.com")
     headers = _login(client, "agg-stu@example.com")
-    _import_and_seed(client, headers)
+    _import_and_seed(client, headers, db_session)
 
     summary = get_course_cpl_summary(db_session, "SI2514024", "2024/2025-1")
     assert summary["student_count"] > 0
@@ -175,8 +220,10 @@ def test_student_breakdown_no_import_batch(client, db_session):
     _make_admin(db_session, "nobatch-admin@example.com")
     headers = _login(client, "nobatch-admin@example.com")
     # Seed mapping but NO import for SI2514024
-    seed = client.post("/api/v1/mapping/seed", headers=headers)
-    assert seed.status_code == 201, seed.text
+    from app.services.curriculum_seed import apply_mapping_seed
+
+    seeded = apply_mapping_seed(db_session)
+    assert seeded["cpl_count"] == 2
 
     # Manually insert student (mapping seed does not create students)
     from app.models.simkur import Student
@@ -193,10 +240,71 @@ def test_student_breakdown_no_import_batch(client, db_session):
     assert r.json()["detail"] == "No import batch for this course"
 
 
+def test_portfolio_shows_imported_scores_without_cpmk(client, db_session):
+    """Imported nilai still belongs on the student page when the course has no CPMK map."""
+    from app.models.simkur import AssessmentComponent, AssessmentScore, Course, ImportBatch
+
+    _make_admin(db_session, "scores-port@example.com")
+    headers = _login(client, "scores-port@example.com")
+    course = Course(code="SI251001", name="TEST")
+    student = Student(nim="10241001", name="Aan Mardiah", angkatan=2024)
+    db_session.add_all([course, student])
+    db_session.flush()
+    component = AssessmentComponent(
+        course_id=course.id, simkur_code="24828", label="Kuis"
+    )
+    batch = ImportBatch(
+        course_id=course.id,
+        course_code="SI251001",
+        semester="2026/2027",
+        class_section="A",
+        filename="nilai_kelas__test2.xlsx",
+        status="success",
+        student_count=1,
+        component_count=1,
+    )
+    db_session.add_all([component, batch])
+    db_session.flush()
+    db_session.add(
+        AssessmentScore(
+            student_id=student.id,
+            component_id=component.id,
+            import_batch_id=batch.id,
+            score=80,
+        )
+    )
+    db_session.commit()
+
+    r = client.get("/api/v1/aggregates/students/10241001/portfolio", headers=headers)
+    assert r.status_code == 200, r.text
+    course_body = r.json()["courses"][0]
+    assert course_body["course_code"] == "SI251001"
+    assert course_body["cpls"] == []
+    assert course_body["scores"] == [{"code": "24828", "label": "Kuis", "score": 80.0}]
+
+
+def test_portfolio_existing_student_without_courses(client, db_session):
+    _make_admin(db_session, "empty-port@example.com")
+    headers = _login(client, "empty-port@example.com")
+    db_session.add(Student(nim="10241001", name="Aan Mardiah", angkatan=2024))
+    db_session.commit()
+
+    r = client.get("/api/v1/aggregates/students/10241001/portfolio", headers=headers)
+    assert r.status_code == 200, r.text
+    body = r.json()
+    assert body["nim"] == "10241001"
+    assert body["name"] == "Aan Mardiah"
+    assert body["angkatan"] == 2024
+    assert body["courses"] == []
+
+    missing = client.get("/api/v1/aggregates/students/00000000/portfolio", headers=headers)
+    assert missing.status_code == 404
+
+
 def test_student_portfolio(client, db_session):
     _make_admin(db_session, "agg-port@example.com")
     headers = _login(client, "agg-port@example.com")
-    _import_and_seed(client, headers)
+    _import_and_seed(client, headers, db_session)
 
     nim = db_session.query(Student.nim).first()[0]
 
@@ -216,7 +324,7 @@ def test_cpl_contributors_below_threshold(client, db_session):
     """Test that contributors are returned for below-threshold CPLs when requested."""
     _make_admin(db_session, "contrib-admin@example.com")
     headers = _login(client, "contrib-admin@example.com")
-    _import_and_seed(client, headers)
+    _import_and_seed(client, headers, db_session)
 
     # Call with include_contributors=true and high threshold to force below-threshold
     r = client.get(
@@ -251,7 +359,7 @@ def test_cpl_contributors_empty_when_met(client, db_session):
     """Test that contributors are empty for CPLs that meet threshold."""
     _make_admin(db_session, "contrib-met@example.com")
     headers = _login(client, "contrib-met@example.com")
-    _import_and_seed(client, headers)
+    _import_and_seed(client, headers, db_session)
 
     # Use a high threshold so all CPLs meet it
     r = client.get(
@@ -275,12 +383,19 @@ def test_cpl_contributors_empty_when_no_data(client, db_session):
     _make_admin(db_session, "contrib-empty@example.com")
     headers = _login(client, "contrib-empty@example.com")
     # Import but no seed - course exists but no CPL data
-    files = {"file": ("dummy-data.xlsx", io.BytesIO(GOLDEN_XLSX.read_bytes()), XLSX_MIME)}
+    raw = GOLDEN_XLSX.read_bytes()
+    from app.services.simkur_import import suggested_weights
+
+    files = {"file": ("dummy-data.xlsx", io.BytesIO(raw), XLSX_MIME)}
     r_import = client.post(
         "/api/v1/imports/simkur",
         headers=headers,
         files=files,
-        data={"semester": "2024/2025-1"},
+        data={
+            "semester": "2024/2025-1",
+            "angkatan": "2024",
+            "weights": json.dumps(suggested_weights(raw)),
+        },
     )
     assert r_import.status_code == 201, r_import.text
 
@@ -303,7 +418,7 @@ def test_get_cpl_cpmk_contributors_direct(client, db_session):
     """Test the get_cpl_cpmk_contributors function directly."""
     _make_admin(db_session, "direct-admin@example.com")
     headers = _login(client, "direct-admin@example.com")
-    _import_and_seed(client, headers)
+    _import_and_seed(client, headers, db_session)
 
     # Get CPL codes from the summary
     summary = get_course_cpl_summary(db_session, "SI2514024", "2024/2025-1")

@@ -1,9 +1,8 @@
 import type {
   CourseCplSummary,
-  CourseMapping,
   ImportBatch,
+  ImportComponentPreview,
   ImportErrorItem,
-  MappingSeedResult,
   StudentCplBreakdown,
   StudentPortfolio,
   TokenResponse,
@@ -78,18 +77,56 @@ export class ImportValidationError extends Error {
   }
 }
 
+export async function previewSimkur(
+  token: string,
+  file: File
+): Promise<ImportComponentPreview[]> {
+  const body = new FormData()
+  body.set("file", file)
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/imports/simkur/preview`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}` },
+    body,
+  })
+  if (!res.ok) {
+    let message = res.statusText || "Request failed"
+    let errors: ImportErrorItem[] = []
+    try {
+      const data = (await res.json()) as {
+        detail?: string | { msg?: string }[]
+        errors?: ImportErrorItem[]
+      }
+      if (typeof data.detail === "string") message = data.detail
+      else if (Array.isArray(data.detail) && data.detail[0]?.msg) message = data.detail[0].msg
+      if (Array.isArray(data.errors)) errors = data.errors
+    } catch {
+      /* ignore */
+    }
+    if (errors.length) throw new ImportValidationError(message, errors)
+    throw new Error(message)
+  }
+  const data = (await res.json()) as { components: ImportComponentPreview[] }
+  return data.components
+}
+
 export async function importSimkur(
   token: string,
   file: File,
   semester: string,
-  courseCode?: string,
-  classSection?: string
+  courseCode: string,
+  classSection: string,
+  courseName: string | undefined,
+  angkatan: number,
+  weights: Record<string, number>
 ): Promise<ImportBatch> {
   const body = new FormData()
   body.set("file", file)
   body.set("semester", semester)
-  if (courseCode?.trim()) body.set("course_code", courseCode.trim())
-  if (classSection?.trim()) body.set("class_section", classSection.trim())
+  body.set("course_code", courseCode.trim())
+  body.set("class_section", classSection.trim())
+  body.set("angkatan", String(angkatan))
+  body.set("weights", JSON.stringify(weights))
+  if (courseName?.trim()) body.set("course_name", courseName.trim())
 
   const res = await fetch(`${getApiBaseUrl()}/api/v1/imports/simkur`, {
     method: "POST",
@@ -97,14 +134,15 @@ export async function importSimkur(
     body,
   })
   if (!res.ok) {
-    let message = await parseError(res)
+    let message = res.statusText || "Request failed"
     let errors: ImportErrorItem[] = []
     try {
       const data = (await res.json()) as {
-        detail?: string
+        detail?: string | { msg?: string }[]
         errors?: ImportErrorItem[]
       }
-      if (data.detail) message = data.detail
+      if (typeof data.detail === "string") message = data.detail
+      else if (Array.isArray(data.detail) && data.detail[0]?.msg) message = data.detail[0].msg
       if (Array.isArray(data.errors)) errors = data.errors
     } catch {
       /* ignore */
@@ -129,29 +167,6 @@ export async function listImports(token: string): Promise<ImportBatch[]> {
   })
   if (!res.ok) throw new Error(await parseError(res))
   return res.json() as Promise<ImportBatch[]>
-}
-
-export async function fetchCourseMapping(
-  token: string,
-  courseCode: string
-): Promise<CourseMapping> {
-  const res = await fetch(
-    `${getApiBaseUrl()}/api/v1/courses/${encodeURIComponent(courseCode)}/cpmk`,
-    { headers: { Authorization: `Bearer ${token}` } }
-  )
-  if (!res.ok) throw new Error(await parseError(res))
-  return res.json() as Promise<CourseMapping>
-}
-
-export async function seedDefaultMapping(
-  token: string
-): Promise<MappingSeedResult> {
-  const res = await fetch(`${getApiBaseUrl()}/api/v1/mapping/seed`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${token}` },
-  })
-  if (!res.ok) throw new Error(await parseError(res))
-  return res.json() as Promise<MappingSeedResult>
 }
 
 export async function fetchCourseCplSummary(
@@ -205,4 +220,59 @@ export async function fetchStudentPortfolio(
   )
   if (!res.ok) throw new Error(await parseError(res))
   return res.json() as Promise<StudentPortfolio>
+}
+
+export async function apiGet<T>(path: string, signal?: AbortSignal): Promise<T> {
+  const token = getToken()
+  if (!token) throw new Error("Not authenticated")
+  const res = await fetch(`${getApiBaseUrl()}${path}`, {
+    signal,
+    headers: { Authorization: `Bearer ${token}` },
+  })
+  if (!res.ok) throw new Error(await parseError(res))
+  return res.json() as Promise<T>
+}
+
+export async function apiSend<T>(method: string, path: string, body?: unknown): Promise<T> {
+  const token = getToken()
+  if (!token) throw new Error("Not authenticated")
+  const res = await fetch(`${getApiBaseUrl()}${path}`, {
+    method,
+    headers: {
+      Authorization: `Bearer ${token}`,
+      ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+  if (res.status === 204) return undefined as T
+  if (!res.ok) throw new Error(await parseError(res))
+  return res.json() as Promise<T>
+}
+
+export function filenameFromDisposition(header: string | null): string {
+  const match = header?.match(/filename="([^"]+)"/)
+  return match?.[1] ?? "cpl-export"
+}
+
+export async function downloadBlob(path: string, body: unknown): Promise<void> {
+  const token = getToken()
+  if (!token) throw new Error("Not authenticated")
+  const res = await fetch(`${getApiBaseUrl()}${path}`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(body),
+  })
+  if (!res.ok) throw new Error(await parseError(res))
+  const blob = await res.blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement("a")
+  link.href = url
+  link.download = filenameFromDisposition(res.headers.get("Content-Disposition"))
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
 }

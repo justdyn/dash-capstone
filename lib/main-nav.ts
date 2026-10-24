@@ -1,10 +1,15 @@
-export type MainNavItem = { title: string; url: string; adminOnly?: boolean }
+export type MainNavItem = {
+  title: string
+  url: string
+  group: string
+  adminOnly?: boolean
+}
 
 export const mainNav: MainNavItem[] = [
-  { title: "Dasbor", url: "/" },
-  { title: "Impor", url: "/import", adminOnly: true },
-  { title: "Pemetaan", url: "/mapping", adminOnly: true },
-  { title: "Ekspor", url: "/export" },
+  { title: "Dasbor", url: "/", group: "Dasbor" },
+  { title: "Daftar", url: "/students", group: "Mahasiswa" },
+  { title: "Impor", url: "/import", group: "Data", adminOnly: true },
+  { title: "Ekspor", url: "/export", group: "Data" },
 ]
 
 export function visibleNav(isAdmin: boolean) {

@@ -1,3 +1,4 @@
+import csv
 import json
 from pathlib import Path
 
@@ -12,6 +13,14 @@ from app.exceptions import AppException
 DEFAULT_SEED = (
     Path(__file__).resolve().parent.parent / "data" / "seeds" / "si2514024-mapping.json"
 )
+SAMPLES = Path(__file__).resolve().parents[3] / ".docs" / "data-samples"
+_TITLES = {
+    "CPL-08": "Mampu merancang solusi berbasis teknologi informasi",
+    "CPL-10": "Mampu berkomunikasi dan bekerja dalam tim",
+    "CPMK-PW-01": "Fondasi data, akses, keamanan",
+    "CPMK-PW-02": "Alur akademik penuh dan kesiapan produksi",
+    "CPMK-PW-03": "Kolaborasi dan komunikasi teknis",
+}
 
 
 def _load_seed(path: Path) -> dict:
@@ -23,9 +32,52 @@ def _load_seed(path: Path) -> dict:
         ) from exc
 
 
-def apply_mapping_seed(db: Session, seed_path: Path | None = None) -> dict:
+def payload_from_mapping_csv(path: Path) -> dict:
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        rows = list(csv.DictReader(handle))
+    cpmks: dict[str, str] = {}
+    subs: dict[str, dict] = {}
+    cpls: list[str] = []
+    for row in rows:
+        if row["cpl"] not in cpls:
+            cpls.append(row["cpl"])
+        cpmks[row["cpmk"]] = row["cpl"]
+        bucket = subs.setdefault(
+            row["sub_cpmk"],
+            {
+                "code": row["sub_cpmk"],
+                "cpmk_code": row["cpmk"],
+                "title": row["sub_cpmk"],
+                "simkur_codes": [],
+            },
+        )
+        bucket["simkur_codes"].append(str(row["assessment_id"]))
+    return {
+        "course_code": "SI2514024",
+        "course_name": "Pemrograman Web",
+        "cpls": [{"code": code, "title": _TITLES.get(code, code)} for code in cpls],
+        "cpmks": [
+            {
+                "code": code,
+                "title": _TITLES.get(code, code),
+                "cpl_contributions": [{"cpl_code": cpl, "weight": 1.0}],
+            }
+            for code, cpl in cpmks.items()
+        ],
+        "sub_cpmks": list(subs.values()),
+    }
+
+
+def apply_mapping_seed(db: Session, seed_path: Path | None = None, variant: str | None = None) -> dict:
     """Idempotent upsert of CPL/CPMK/sub-CPMK + link assessment components by simkur_code."""
-    payload = _load_seed(seed_path or DEFAULT_SEED)
+    if variant in (None, "", "default"):
+        payload = _load_seed(seed_path or DEFAULT_SEED)
+    elif variant == "estimasi":
+        payload = payload_from_mapping_csv(SAMPLES / "estimated_mapping_pemrograman_web.csv")
+    elif variant == "dummy_grouped":
+        payload = payload_from_mapping_csv(SAMPLES / "dummy_mapping_asesmen.csv")
+    else:
+        raise AppException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Unknown mapping variant")
     course_code = payload.get("course_code")
     if not course_code:
         raise AppException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Seed missing course_code")
@@ -62,6 +114,7 @@ def apply_mapping_seed(db: Session, seed_path: Path | None = None) -> dict:
             )
 
     sub_count = 0
+    grouped: list[tuple] = []
     for item in payload.get("sub_cpmks", []):
         cpmk = cpmk_by_code.get(item["cpmk_code"])
         if cpmk is None:
@@ -70,17 +123,25 @@ def apply_mapping_seed(db: Session, seed_path: Path | None = None) -> dict:
                 f"Unknown CPMK code in seed: {item['cpmk_code']}",
             )
         db.flush()
-        curriculum_controller.upsert_sub_cpmk(
+        sub = curriculum_controller.upsert_sub_cpmk(
             db,
             cpmk.id,
             item["code"],
             item["title"],
             item.get("simkur_code"),
         )
+        grouped.append((sub, item.get("simkur_code"), item.get("simkur_codes") or []))
         sub_count += 1
 
     db.flush()
-    linked = curriculum_controller.link_components_to_sub_cpmks(db, course.id)
+    code_to_sub: dict[str, object] = {}
+    for sub, single, codes in grouped:
+        if single:
+            code_to_sub[str(single)] = sub.id
+        for simkur_code in codes:
+            code_to_sub[str(simkur_code)] = sub.id
+    linked = curriculum_controller.link_components_to_sub_cpmks(db, course.id, code_to_sub)
+    course.mapping_status = "ESTIMASI"
     db.commit()
 
     return {

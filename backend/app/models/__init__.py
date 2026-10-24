@@ -1,4 +1,4 @@
-from app.models.curriculum import Cpl, Cpmk, CpmkCplLink, CourseCpmkLink, SubCpmk
+from app.models.curriculum import Cpl, Cpmk, CpmkCplLink, CourseCpmkLink, Followup, SubCpmk, Threshold
 from app.models.simkur import (
     AssessmentComponent,
     AssessmentScore,
@@ -16,8 +16,10 @@ __all__ = [
     "CpmkCplLink",
     "Course",
     "CourseCpmkLink",
+    "Followup",
     "ImportBatch",
     "Student",
     "SubCpmk",
+    "Threshold",
     "User",
 ]

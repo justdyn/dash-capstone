@@ -25,7 +25,7 @@ export function SearchDialog() {
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (event.key.toLowerCase() !== "k") return
+      if (!event.key || event.key.toLowerCase() !== "k") return
       if (!event.metaKey && !event.ctrlKey) return
       event.preventDefault()
       setOpen(true)

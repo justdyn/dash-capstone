@@ -80,28 +80,46 @@ def upgrade() -> None:
     op.create_index(op.f("ix_sub_cpmks_cpmk_id"), "sub_cpmks", ["cpmk_id"])
     op.create_index(op.f("ix_sub_cpmks_simkur_code"), "sub_cpmks", ["simkur_code"])
 
-    op.add_column("assessment_components", sa.Column("sub_cpmk_id", sa.Uuid(), nullable=True))
-    op.create_foreign_key(
-        "fk_assessment_components_sub_cpmk_id",
-        "assessment_components",
-        "sub_cpmks",
-        ["sub_cpmk_id"],
-        ["id"],
-        ondelete="SET NULL",
-    )
-    op.create_index(
-        op.f("ix_assessment_components_sub_cpmk_id"),
-        "assessment_components",
-        ["sub_cpmk_id"],
-    )
+    if op.get_bind().dialect.name == "sqlite":
+        with op.batch_alter_table("assessment_components") as batch:
+            batch.add_column(sa.Column("sub_cpmk_id", sa.Uuid(), nullable=True))
+            batch.create_foreign_key(
+                "fk_assessment_components_sub_cpmk_id",
+                "sub_cpmks",
+                ["sub_cpmk_id"],
+                ["id"],
+                ondelete="SET NULL",
+            )
+            batch.create_index(op.f("ix_assessment_components_sub_cpmk_id"), ["sub_cpmk_id"])
+    else:
+        op.add_column("assessment_components", sa.Column("sub_cpmk_id", sa.Uuid(), nullable=True))
+        op.create_foreign_key(
+            "fk_assessment_components_sub_cpmk_id",
+            "assessment_components",
+            "sub_cpmks",
+            ["sub_cpmk_id"],
+            ["id"],
+            ondelete="SET NULL",
+        )
+        op.create_index(
+            op.f("ix_assessment_components_sub_cpmk_id"),
+            "assessment_components",
+            ["sub_cpmk_id"],
+        )
 
 
 def downgrade() -> None:
-    op.drop_index(op.f("ix_assessment_components_sub_cpmk_id"), "assessment_components")
-    op.drop_constraint(
-        "fk_assessment_components_sub_cpmk_id", "assessment_components", type_="foreignkey"
-    )
-    op.drop_column("assessment_components", "sub_cpmk_id")
+    if op.get_bind().dialect.name == "sqlite":
+        with op.batch_alter_table("assessment_components") as batch:
+            batch.drop_index(op.f("ix_assessment_components_sub_cpmk_id"))
+            batch.drop_constraint("fk_assessment_components_sub_cpmk_id", type_="foreignkey")
+            batch.drop_column("sub_cpmk_id")
+    else:
+        op.drop_index(op.f("ix_assessment_components_sub_cpmk_id"), "assessment_components")
+        op.drop_constraint(
+            "fk_assessment_components_sub_cpmk_id", "assessment_components", type_="foreignkey"
+        )
+        op.drop_column("assessment_components", "sub_cpmk_id")
 
     op.drop_index(op.f("ix_sub_cpmks_simkur_code"), "sub_cpmks")
     op.drop_index(op.f("ix_sub_cpmks_cpmk_id"), "sub_cpmks")

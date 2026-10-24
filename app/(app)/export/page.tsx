@@ -1,8 +1,7 @@
 "use client"
 
 import { useState, type FormEvent } from "react"
-import { fetchCourseCplSummary, getToken } from "@/lib/api"
-import { courseSummaryToCsv } from "@/lib/cpl-csv"
+import { downloadBlob, getToken } from "@/lib/api"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import {
@@ -19,7 +18,7 @@ import { Spinner } from "@/components/ui/spinner"
 export default function ExportPage() {
   const [code, setCode] = useState("")
   const [semester, setSemester] = useState("")
-  const [angkatan, setAngkatan] = useState("")
+  const [format, setFormat] = useState("csv")
   const [error, setError] = useState("")
   const [downloading, setDownloading] = useState(false)
 
@@ -37,24 +36,11 @@ export default function ExportPage() {
     }
     setDownloading(true)
     try {
-      const summary = await fetchCourseCplSummary(
-        token,
-        code.trim(),
-        semester.trim() || undefined,
-        angkatan.trim() ? parseInt(angkatan.trim()) : undefined,
-        false
-      )
-      const csv = courseSummaryToCsv(summary, new Date().toISOString())
-      const filename = `${summary.course_code}-${summary.semester || "latest"}-cpl.csv`
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = filename
-      document.body.appendChild(a)
-      a.click()
-      a.remove()
-      URL.revokeObjectURL(url)
+      await downloadBlob("/api/v1/exports", {
+        format,
+        course_code: code.trim(),
+        semesters: semester.trim() ? [semester.trim()] : [],
+      })
     } catch (err) {
       setError(err instanceof Error ? err.message : "Gagal mengambil ringkasan CPL.")
     } finally {
@@ -78,8 +64,10 @@ export default function ExportPage() {
       ) : null}
       <Card className="max-w-md">
         <CardHeader>
-          <CardTitle>Berkas CSV</CardTitle>
-          <CardDescription>Kode mata kuliah wajib. Semester dan angkatan opsional.</CardDescription>
+          <CardTitle>Berkas bukti CPL</CardTitle>
+          <CardDescription>
+            Berkas bukti pengukuran untuk mata kuliah dan semester yang dipilih.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit}>
@@ -103,17 +91,20 @@ export default function ExportPage() {
                 />
               </Field>
               <Field>
-                <FieldLabel htmlFor="angkatan">Angkatan</FieldLabel>
-                <Input
-                  id="angkatan"
-                  value={angkatan}
-                  onChange={(e) => setAngkatan(e.target.value)}
-                  placeholder="(opsional)"
-                />
+                <FieldLabel htmlFor="format">Format</FieldLabel>
+                <select
+                  id="format"
+                  className="h-10 rounded-md border border-input bg-background px-3 text-sm"
+                  value={format}
+                  onChange={(e) => setFormat(e.target.value)}
+                >
+                  <option value="csv">CSV</option>
+                  <option value="xlsx">XLSX</option>
+                </select>
               </Field>
               <Button type="submit" disabled={downloading}>
                 {downloading ? <Spinner data-icon="inline-start" /> : null}
-                {downloading ? "Mengunduh…" : "Unduh CSV"}
+                {downloading ? "Mengunduh…" : "Unduh"}
               </Button>
             </FieldGroup>
           </form>

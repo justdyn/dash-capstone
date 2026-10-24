@@ -1,89 +1,82 @@
 import io
+import json
 import pathlib
 
-from app.controllers.user import user_controller
 from app.models.curriculum import SubCpmk
 from app.models.simkur import AssessmentComponent
-from app.schemas.user import UserCreate
+from app.services.curriculum_seed import apply_mapping_seed
+from app.services.simkur_import import suggested_weights
 
 GOLDEN_XLSX = pathlib.Path(__file__).resolve().parents[2] / ".docs" / "dummy-data.xlsx"
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
-def _make_admin(db, email: str) -> None:
+def test_seed_writes_cpl_tree(db_session):
+    result = apply_mapping_seed(db_session)
+    assert result["course_code"] == "SI2514024"
+    assert result["cpl_count"] == 2
+    assert result["cpmk_count"] == 2
+    assert result["sub_cpmk_count"] == 19
+    assert db_session.query(SubCpmk).count() == 19
+
+
+def test_import_after_seed_links_components(client, db_session):
+    from app.controllers.user import user_controller
+    from app.schemas.user import UserCreate
+
+    apply_mapping_seed(db_session)
     user_controller.create(
-        db, UserCreate(email=email, password="password12", full_name="Admin", role="admin")
+        db_session, UserCreate(email="relink-admin@example.com", password="password12", full_name="A", role="admin")
     )
-
-
-def _login(client, email: str) -> dict:
-    return {
-        "Authorization": "Bearer "
-        + client.post(
-            "/api/v1/auth/login", data={"username": email, "password": "password12"}
-        ).json()["access_token"]
-    }
-
-
-def _import_golden(client, headers) -> None:
-    files = {"file": ("dummy-data.xlsx", io.BytesIO(GOLDEN_XLSX.read_bytes()), XLSX_MIME)}
-    r = client.post(
+    token = client.post(
+        "/api/v1/auth/login", data={"username": "relink-admin@example.com", "password": "password12"}
+    ).json()["access_token"]
+    raw = GOLDEN_XLSX.read_bytes()
+    response = client.post(
         "/api/v1/imports/simkur",
-        headers=headers,
-        files=files,
-        data={"semester": "2024/2025-1"},
+        headers={"Authorization": f"Bearer {token}"},
+        files={"file": ("dummy-data.xlsx", io.BytesIO(raw), XLSX_MIME)},
+        data={
+            "semester": "2024/2025-1",
+            "angkatan": "2024",
+            "weights": json.dumps(suggested_weights(raw)),
+        },
     )
-    assert r.status_code == 201, r.text
-
-
-def test_seed_and_read_tree(client, db_session):
-    _make_admin(db_session, "map-admin@example.com")
-    headers = _login(client, "map-admin@example.com")
-
-    seed = client.post("/api/v1/mapping/seed", headers=headers)
-    assert seed.status_code == 201, seed.text
-    body = seed.json()
-    assert body["course_code"] == "SI2514024"
-    assert body["cpl_count"] == 2
-    assert body["cpmk_count"] == 2
-    assert body["sub_cpmk_count"] == 19
-
-    cpls = client.get("/api/v1/cpl", headers=headers)
-    assert cpls.status_code == 200
-    assert len(cpls.json()) == 2
-
-    tree = client.get("/api/v1/courses/SI2514024/cpmk", headers=headers)
-    assert tree.status_code == 200
-    data = tree.json()
-    assert data["course_code"] == "SI2514024"
-    assert len(data["cpmks"]) == 2
-    sub_total = sum(len(c["sub_cpmks"]) for c in data["cpmks"])
-    assert sub_total == 19
-
-
-def test_seed_links_components_after_import(client, db_session):
-    _make_admin(db_session, "link-admin@example.com")
-    headers = _login(client, "link-admin@example.com")
-
-    _import_golden(client, headers)
-    seed = client.post("/api/v1/mapping/seed", headers=headers)
-    assert seed.status_code == 201
-    assert seed.json()["components_linked"] == 19
-
+    assert response.status_code == 201, response.text
     unlinked = (
         db_session.query(AssessmentComponent)
         .filter(AssessmentComponent.sub_cpmk_id.is_(None))
         .count()
     )
     assert unlinked == 0
-    assert db_session.query(SubCpmk).count() == 19
 
 
-def test_viewer_cannot_seed(client, db_session):
-    client.post(
-        "/api/v1/auth/register",
-        json={"email": "map-viewer@example.com", "password": "password12", "full_name": "V"},
+def test_seed_links_components_after_import(client, db_session):
+    from app.controllers.user import user_controller
+    from app.schemas.user import UserCreate
+
+    user_controller.create(
+        db_session, UserCreate(email="link-admin@example.com", password="password12", full_name="A", role="admin")
     )
-    headers = _login(client, "map-viewer@example.com")
-    r = client.post("/api/v1/mapping/seed", headers=headers)
-    assert r.status_code == 403
+    token = client.post(
+        "/api/v1/auth/login", data={"username": "link-admin@example.com", "password": "password12"}
+    ).json()["access_token"]
+    raw = GOLDEN_XLSX.read_bytes()
+    response = client.post(
+        "/api/v1/imports/simkur",
+        headers={"Authorization": f"Bearer {token}"},
+        files={"file": ("dummy-data.xlsx", io.BytesIO(raw), XLSX_MIME)},
+        data={
+            "semester": "2024/2025-1",
+            "angkatan": "2024",
+            "weights": json.dumps(suggested_weights(raw)),
+        },
+    )
+    assert response.status_code == 201, response.text
+    assert apply_mapping_seed(db_session)["components_linked"] == 19
+    unlinked = (
+        db_session.query(AssessmentComponent)
+        .filter(AssessmentComponent.sub_cpmk_id.is_(None))
+        .count()
+    )
+    assert unlinked == 0

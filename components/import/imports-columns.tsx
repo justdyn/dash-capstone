@@ -32,6 +32,15 @@ export function importColumns(
       ),
     },
     {
+      accessorKey: "angkatan",
+      header: ({ column }) => (
+        <SortHeader label="Angkatan" onClick={column.getToggleSortingHandler()} />
+      ),
+      cell: ({ row }) => (
+        <span className="font-mono tabular-nums">{row.original.angkatan ?? "—"}</span>
+      ),
+    },
+    {
       accessorKey: "class_section",
       header: ({ column }) => (
         <SortHeader label="Kelas" onClick={column.getToggleSortingHandler()} />
