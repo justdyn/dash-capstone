@@ -15,6 +15,22 @@ def semester_key(label: str | None) -> int:
     return int(match.group(2)) * 10 + term
 
 
+def semesters_after(label: str, count: int) -> list[str]:
+    key = semester_key(label)
+    if not key:
+        return []
+    year, term = divmod(key, 10)
+    result = []
+    for _ in range(count):
+        if term == 2:
+            year, term = year + 1, 1
+        else:
+            term = 2
+        name = "Ganjil" if term == 1 else "Genap"
+        result.append(f"{name} {year:04d}/{year + 1:04d}")
+    return result
+
+
 def study_semester(label: str | None, angkatan: int | None) -> int | None:
     if angkatan is None or label is None:
         return None

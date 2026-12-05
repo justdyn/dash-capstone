@@ -84,5 +84,40 @@ class SimkurController:
             AssessmentScore.import_batch_id.in_(batch_ids)
         ).delete(synchronize_session=False)
 
+    def class_sheet_rows(self, db: Session, batch_id) -> list:
+        return (
+            db.query(
+                Student.nim,
+                Student.name,
+                AssessmentComponent.simkur_code,
+                AssessmentComponent.label,
+                AssessmentComponent.weight,
+                AssessmentScore.score,
+            )
+            .join(Student, AssessmentScore.student_id == Student.id)
+            .join(AssessmentComponent, AssessmentScore.component_id == AssessmentComponent.id)
+            .filter(AssessmentScore.import_batch_id == batch_id)
+            .all()
+        )
+
+    def imported_course_codes(self, db: Session, semester: str | None = None) -> list[str]:
+        query = db.query(ImportBatch.course_code).filter(ImportBatch.status == "success")
+        if semester:
+            query = query.filter(ImportBatch.semester == semester)
+        return sorted({row[0] for row in query.distinct().all()})
+
+    def imported_semesters(self, db: Session) -> list[tuple[str, int]]:
+        rows = db.query(ImportBatch.semester, ImportBatch.semester_key).filter(ImportBatch.status == "success").distinct().all()
+        return sorted({(r[0], r[1]) for r in rows}, key=lambda r: r[1])
+
+    def imported_course_semesters(self, db: Session) -> list[tuple[str, str, int]]:
+        return (
+            db.query(ImportBatch.course_code, ImportBatch.semester, ImportBatch.semester_key)
+            .filter(ImportBatch.status == "success")
+            .distinct()
+            .order_by(ImportBatch.semester_key.desc(), ImportBatch.semester)
+            .all()
+        )
+
 
 simkur_controller = SimkurController()

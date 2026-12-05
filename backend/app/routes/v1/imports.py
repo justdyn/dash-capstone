@@ -6,8 +6,14 @@ from fastapi import APIRouter, File, Form, UploadFile
 from app.controllers.simkur import simkur_controller
 from app.exceptions import AppException, ForbiddenError
 from app.routes.deps import CurrentUser, DbSession
-from app.schemas.simkur import ImportBatchRead, ImportPreviewRead
+from app.schemas.simkur import (
+    ImportBatchRead,
+    ImportMappingStatus,
+    ImportPreviewRead,
+    ImportResultRead,
+)
 from app.services.simkur_import import (
+    batch_mapping_status,
     delete_import_batch,
     parse_weight_form,
     preview_simkur_workbook,
@@ -22,7 +28,7 @@ def _require_admin(user: CurrentUser) -> None:
         raise ForbiddenError()
 
 
-@router.post("/simkur", response_model=ImportBatchRead, status_code=201)
+@router.post("/simkur", response_model=ImportResultRead, status_code=201)
 def upload_simkur_import(
     db: DbSession,
     user: CurrentUser,
@@ -33,9 +39,9 @@ def upload_simkur_import(
     class_section: Annotated[str | None, Form()] = None,
     course_name: Annotated[str | None, Form()] = None,
     weights: Annotated[str, Form()] = "",
-) -> ImportBatchRead:
+) -> ImportResultRead:
     _require_admin(user)
-    return run_simkur_import(
+    batch = run_simkur_import(
         db,
         file.file.read(),
         file.filename or "upload.xlsx",
@@ -46,6 +52,11 @@ def upload_simkur_import(
         (course_name or "").strip() or None,
         parse_weight_form(weights),
         angkatan,
+    )
+    return ImportResultRead(
+        **ImportBatchRead.model_validate(batch).model_dump(),
+        **batch_mapping_status(db, batch),
+        students=getattr(batch, "student_summary", {}),
     )
 
 
@@ -75,6 +86,14 @@ def get_import(db: DbSession, user: CurrentUser, batch_id: uuid.UUID) -> ImportB
     if batch is None:
         raise AppException(404, "Import batch not found")
     return batch
+
+
+@router.get("/{batch_id}/mapping-status", response_model=ImportMappingStatus)
+def get_import_mapping_status(db: DbSession, user: CurrentUser, batch_id: uuid.UUID) -> dict:
+    batch = simkur_controller.get_batch(db, batch_id)
+    if batch is None:
+        raise AppException(404, "Import batch not found")
+    return batch_mapping_status(db, batch)
 
 
 @router.get("/{batch_id}/errors")

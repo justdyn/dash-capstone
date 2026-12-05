@@ -17,6 +17,10 @@ const eslintConfig = defineConfig([
     "tmp/**",
     "playwright-bug-discovery.cjs",
     "playwright-bug-discovery.mjs",
+    // Agent skill tooling (third-party scripts), not app source.
+    ".agents/**",
+    ".claude/**",
+    ".cursor/**",
   ]),
 ]);
 

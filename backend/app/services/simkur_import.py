@@ -33,6 +33,13 @@ WEIGHT_RE = re.compile(r"^\d+(?:[.,]\d+)?$")
 SCORE_RE = re.compile(r"^\d+(?:[.,]\d+)?$")
 ANGKATAN_MIN = 2015
 ANGKATAN_MAX = 2035
+WEIGHT_SUM_TARGET = 100.0
+WEIGHT_SUM_TOLERANCE = 0.01
+CATEGORY_SHEETS = ("Kategori Nilai", "Bentuk Penilaian")
+CATEGORY_LABEL_RE = re.compile(
+    r"^(?P<name>.+?)\s*\(\s*(?P<pct>\d+(?:[.,]\d+)?)\s*%\s*\)\s*$", re.DOTALL
+)
+FORMULA_REF_RE = re.compile(r"'?Nilai Mahasiswa'?!\$?(?P<col>[A-Z]{1,3})\$?\d+")
 
 
 def _is_blank(value) -> bool:
@@ -146,6 +153,7 @@ def parse_simkur_workbook(data: bytes) -> dict:
         }
 
     errors: list[dict] = []
+    warnings: list[dict] = _header_weight_warnings(components)
     data_rows: list[dict] = []
     seen_nims: set[str] = set()
     for row_idx, row in enumerate(ws.iter_rows(min_row=4, values_only=True), start=4):
@@ -153,6 +161,15 @@ def parse_simkur_workbook(data: bytes) -> dict:
             continue
         nim_value = row[nim_col] if nim_col < len(row) else None
         if _is_blank(nim_value):
+            if _is_summary_row(row, components):
+                warnings.append(
+                    {
+                        "row": row_idx,
+                        "column": NIM_KEY,
+                        "message": "Row skipped: no NIM and no scores (summary row)",
+                    }
+                )
+                continue
             errors.append({"row": row_idx, "column": NIM_KEY, "message": "NIM is required"})
             continue
         nim = _excel_text(nim_value)
@@ -207,8 +224,115 @@ def parse_simkur_workbook(data: bytes) -> dict:
         ],
         "rows": data_rows,
         "ok_rows": len(data_rows),
+        "weight_sum": _header_weight_sum(components),
         "errors": errors,
+        "warnings": warnings,
     }
+
+
+def _header_weight_sum(components: list[dict]) -> float | None:
+    """Sum of row-2 header weights; None when any component has no header weight."""
+    if any(c.get("weight") is None for c in components):
+        return None
+    return round(sum(float(c["weight"]) for c in components), 4)
+
+
+def _header_weight_warnings(components: list[dict]) -> list[dict]:
+    warnings: list[dict] = []
+    for comp in components:
+        if comp.get("weight") is None:
+            warnings.append(
+                {
+                    "row": 2,
+                    "column": comp["simkur_code"],
+                    "message": "No weight in the header label; fill it in manually",
+                }
+            )
+    total = _header_weight_sum(components)
+    if total is not None and abs(total - WEIGHT_SUM_TARGET) > WEIGHT_SUM_TOLERANCE:
+        warnings.append(
+            {
+                "row": 2,
+                "column": None,
+                "message": f"Header weights sum to {total:g}, not {WEIGHT_SUM_TARGET:g}",
+            }
+        )
+    return warnings
+
+
+def _is_summary_row(row: tuple, components: list[dict]) -> bool:
+    """No NIM and no numeric score: a footer such as 'RATA-RATA KELAS', not a student."""
+    for comp in components:
+        cell = row[comp["col"]] if comp["col"] < len(row) else None
+        if isinstance(cell, bool):
+            continue
+        if isinstance(cell, (int, float)):
+            return False
+        if isinstance(cell, str) and SCORE_RE.match(cell.strip()):
+            return False
+    return True
+
+
+def _column_letter(idx: int) -> str:
+    letters = ""
+    idx += 1
+    while idx:
+        idx, rem = divmod(idx - 1, 26)
+        letters = chr(65 + rem) + letters
+    return letters
+
+
+def parse_simkur_categories(data: bytes) -> list[dict]:
+    """Best-effort read of the 'Kategori Nilai' sheet (fallback 'Bentuk Penilaian').
+
+    Each category column header is `<name>\\n(<pct>%)`; its first data row holds a formula
+    such as `=SUM('Nilai Mahasiswa'!D4*2.00/100, ...)` naming member component columns.
+    Metadata only: never feeds the CPL aggregation. Returns [] when unreadable.
+    """
+    try:
+        wb = load_workbook(BytesIO(data), data_only=False, read_only=True)
+    except Exception:  # noqa: BLE001
+        return []
+    if SHEET_NAME not in wb.sheetnames:
+        return []
+    key_row = next(wb[SHEET_NAME].iter_rows(min_row=3, max_row=3, values_only=True), None)
+    if key_row is None:
+        return []
+    code_by_letter = {
+        _column_letter(idx): _excel_text(key).lower()
+        for idx, key in enumerate(key_row)
+        if not _is_blank(key) and _excel_text(key).lower() not in SKIP_KEYS
+    }
+    sheet_name = next((name for name in CATEGORY_SHEETS if name in wb.sheetnames), None)
+    if sheet_name is None:
+        return []
+    ws = wb[sheet_name]
+    rows = list(ws.iter_rows(min_row=2, max_row=4, values_only=True))
+    if len(rows) < 3:
+        return []
+    label_row, _pct_row, first_row = rows
+    categories: list[dict] = []
+    for idx, label in enumerate(label_row):
+        if not isinstance(label, str):
+            continue
+        m = CATEGORY_LABEL_RE.match(label.strip())
+        if not m:
+            continue
+        formula = first_row[idx] if idx < len(first_row) else None
+        members: list[str] = []
+        if isinstance(formula, str):
+            for ref in FORMULA_REF_RE.finditer(formula):
+                code = code_by_letter.get(ref.group("col"))
+                if code and code not in members:
+                    members.append(code)
+        categories.append(
+            {
+                "name": " ".join(m.group("name").split()),
+                "percent": float(m.group("pct").replace(",", ".")),
+                "components": members,
+            }
+        )
+    return categories
 
 
 def suggested_weights(data: bytes) -> dict[str, float]:
@@ -226,6 +350,11 @@ def preview_simkur_workbook(data: bytes) -> dict:
     if parsed.get("errors"):
         raise ImportValidationError(parsed["errors"])
     return {
+        "course_code": parsed.get("course_code"),
+        "course_name": parsed.get("course_name"),
+        "class_section": parsed.get("class_section"),
+        "student_count": parsed.get("ok_rows", 0),
+        "weight_sum": parsed.get("weight_sum"),
         "components": [
             {
                 "simkur_code": comp["simkur_code"],
@@ -233,7 +362,9 @@ def preview_simkur_workbook(data: bytes) -> dict:
                 "suggested_weight": comp["weight"],
             }
             for comp in parsed.get("components") or []
-        ]
+        ],
+        "warnings": parsed.get("warnings") or [],
+        "categories": parse_simkur_categories(data),
     }
 
 
@@ -379,15 +510,29 @@ def run_simkur_import(
     )
     db.flush()  # materialize batch.id for FK use below
 
+    # Create-or-update by NIM (unique). The file is the newest source for the name; the form
+    # angkatan wins over the NIM by design (test_form_angkatan_overrides_nim) and is counted.
     students_by_nim = simkur_controller.get_students_by_nim(db, [r["nim"] for r in parsed["rows"]])
+    summary = {"created": 0, "updated": 0, "unchanged": 0, "angkatan_changed": 0}
     for r in parsed["rows"]:
-        if r["nim"] not in students_by_nim:
+        student = students_by_nim.get(r["nim"])
+        if student is None:
             students_by_nim[r["nim"]] = simkur_controller.create_student(
                 db, r["nim"], r["name"]
             )
-        elif r["name"] and not students_by_nim[r["nim"]].name:
-            students_by_nim[r["nim"]].name = r["name"]
-        students_by_nim[r["nim"]].angkatan = year
+            students_by_nim[r["nim"]].angkatan = year
+            summary["created"] += 1
+            continue
+        changed = False
+        if r["name"] and student.name != r["name"]:
+            student.name = r["name"]
+            changed = True
+        if student.angkatan != year:
+            if student.angkatan is not None:
+                summary["angkatan_changed"] += 1
+            student.angkatan = year
+            changed = True
+        summary["updated" if changed else "unchanged"] += 1
 
     components_by_code = simkur_controller.get_components_by_course(db, course.id)
     for c in parsed["components"]:
@@ -414,7 +559,37 @@ def run_simkur_import(
 
     db.commit()
     db.refresh(batch)
+    batch.student_summary = summary  # transient, read by the import route response
     return batch
+
+
+def batch_mapping_status(db: Session, batch: ImportBatch) -> dict:
+    """Which of this batch's components feed no sub-CPMK (and so no CPL). Reporting only."""
+    weights = {str(k): float(v) for k, v in (batch.component_weights or {}).items()}
+    components = (
+        simkur_controller.get_components_by_course(db, batch.course_id)
+        if batch.course_id
+        else {}
+    )
+    codes = list(weights) or list(components)
+    unmapped: list[dict] = []
+    mapped_weight = 0.0
+    for code in codes:
+        comp = components.get(code)
+        weight = weights.get(code, 0.0)
+        if comp is not None and comp.sub_cpmk_id is not None:
+            mapped_weight += weight
+        else:
+            unmapped.append(
+                {
+                    "simkur_code": code,
+                    "label": comp.label if comp is not None else None,
+                    "weight": weight,
+                }
+            )
+    total = sum(weights.get(code, 0.0) for code in codes)
+    pct = round(mapped_weight / total * 100, 2) if total > 0 else 0.0
+    return {"unmapped_components": unmapped, "mapped_weight_pct": pct}
 
 
 def delete_import_batch(db: Session, batch_id) -> None:

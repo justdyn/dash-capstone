@@ -9,5 +9,6 @@ test('routeTitle cases', () => {
   assert.strictEqual(routeTitle('/students/123456'), 'Mahasiswa · 123456');
   assert.strictEqual(routeTitle('/students'), 'Mahasiswa');
   assert.strictEqual(routeTitle('/students/'), 'Mahasiswa');
+  assert.strictEqual(routeTitle('/users'), 'Pengguna');
   assert.strictEqual(routeTitle('/unknown'), 'Dasbor');
 });

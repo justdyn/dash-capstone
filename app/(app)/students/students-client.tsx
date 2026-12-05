@@ -1,50 +1,32 @@
 "use client"
 
-import { useSearchParams, useRouter, usePathname } from "next/navigation"
-import * as React from "react"
+import { useMemo } from "react"
 
 import { DataTable } from "@/components/data-table/data-table"
+import { normalizeSearch } from "@/lib/filter-values"
+import { SearchFilterBar } from "@/components/filters/search-filter-bar"
 import { studentColumns } from "@/components/students/students-columns"
-import { useApi } from "@/hooks/use-api"
-import { StudentListResp, FiltersRead } from "@/lib/types"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
-import { Input } from "@/components/ui/input"
-import { Button } from "@/components/ui/button"
 import { Alert, AlertDescription } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { useApi } from "@/hooks/use-api"
+import { useFilters } from "@/hooks/use-filters"
+import type { StudentListResp, FiltersRead } from "@/lib/types"
 
 export function StudentsClient() {
-  const router = useRouter()
-  const pathname = usePathname()
-  const search = useSearchParams()
-  const angkatanParam = search.get("angkatan")
-  const qParam = search.get("q") || ""
-  const angkatan = angkatanParam ? parseInt(angkatanParam, 10) : null
+  const { filters, params, setFilters } = useFilters()
+  const year = Number.parseInt(filters.angkatan, 10)
+  const angkatan = Number.isNaN(year) ? "" : String(year)
+  const search = normalizeSearch(params.get("q") ?? "")
 
   const query = new URLSearchParams()
-  if (angkatan != null && !Number.isNaN(angkatan)) query.set("angkatan", String(angkatan))
-  if (qParam) query.set("q", qParam)
-  const queryStr = query.toString()
-  const studentsPath = `/api/v1/students${queryStr ? "?" + queryStr : ""}`
+  if (angkatan) query.set("angkatan", angkatan)
+  if (search) query.set("q", search)
+  const studentsPath = `/api/v1/students${query.size ? `?${query}` : ""}`
 
-  const { data, error, loading, retry } = useApi<StudentListResp>(studentsPath || null)
-  const { data: filtersData } = useApi<FiltersRead>("/api/v1/filters")
-  const columns = React.useMemo(() => studentColumns(), [])
-
-  const update = (next: { angkatan?: number | null; q?: string }) => {
-    const nextQuery = new URLSearchParams()
-    if (next.angkatan != null && !Number.isNaN(next.angkatan)) nextQuery.set("angkatan", String(next.angkatan))
-    if (next.q != null && next.q !== "") nextQuery.set("q", next.q)
-    router.replace(
-      `${pathname}${nextQuery.toString() ? "?" + nextQuery.toString() : ""}`,
-      { scroll: false },
-    )
-  }
+  const { data, error, loading, retry } = useApi<StudentListResp>(studentsPath)
+  const catalog = useApi<FiltersRead>("/api/v1/filters")
+  const columns = useMemo(() => studentColumns(), [])
+  const hasFilters = Boolean(angkatan || search)
 
   return (
     <div className="@container/main flex flex-col gap-4 md:gap-6">
@@ -53,11 +35,11 @@ export function StudentsClient() {
         <p className="text-sm text-muted-foreground">Capaian CPL per mahasiswa.</p>
       </div>
 
-      {error && (
+      {(error || catalog.error) && (
         <Alert variant="destructive">
           <AlertDescription>
-            Gagal memuat data.{" "}
-            <Button variant="outline" size="sm" onClick={() => retry()} type="button">
+            {error ? "Gagal memuat mahasiswa." : "Gagal memuat pilihan angkatan."}{" "}
+            <Button variant="outline" size="sm" onClick={error ? retry : catalog.retry} type="button">
               Coba lagi
             </Button>
           </AlertDescription>
@@ -69,45 +51,31 @@ export function StudentsClient() {
         columns={columns}
         getRowId={(row) => row.nim}
         loading={loading}
-        emptyLabel="Belum ada mahasiswa pada filter ini."
+        emptyLabel={hasFilters || error ? "" : "Belum ada mahasiswa."}
         initialSorting={[{ id: "angkatan", desc: true }]}
         rowsPerPageId="students-rows-per-page"
-        toolbar={({ setPageIndex }) => (
-          <>
-            <Select
-              value={angkatanParam ?? "__all"}
-              onValueChange={(v) => {
-                update({ angkatan: v === "__all" ? null : parseInt(v, 10), q: qParam })
-                setPageIndex(0)
-              }}
-            >
-              <SelectTrigger className="w-48" aria-label="Angkatan">
-                <SelectValue placeholder="Semua angkatan" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="__all">Semua angkatan</SelectItem>
-                {(filtersData?.angkatan || [])
-                  .slice()
-                  .sort((a, b) => b - a)
-                  .map((year) => (
-                    <SelectItem key={year} value={String(year)}>
-                      {year}
-                    </SelectItem>
-                  ))}
-              </SelectContent>
-            </Select>
-            <Input
-              value={qParam}
-              onChange={(e) => {
-                update({ angkatan, q: e.target.value })
-                setPageIndex(0)
-              }}
-              placeholder="Cari NIM atau nama…"
-              aria-label="NIM atau nama"
-              className="sm:w-64"
+        toolbar={({ setPageIndex }) => {
+          const apply = (values: Record<string, string>) => {
+            setFilters(values)
+            setPageIndex(0)
+          }
+          return (
+            <SearchFilterBar
+              search={{ value: search, onChange: (value) => apply({ q: value }), placeholder: "Cari NIM atau nama mahasiswa…", ariaLabel: "Cari mahasiswa" }}
+              filters={[{
+                id: "angkatan", type: "select", label: "Angkatan", value: angkatan, defaultValue: "",
+                options: [
+                  { value: "", label: "Semua angkatan" },
+                  ...(catalog.data?.angkatan ?? []).toSorted((a, b) => b - a).map((item) => ({ value: String(item), label: String(item) })),
+                ],
+              }]}
+              onFiltersChange={(values) => apply({ angkatan: String(values.angkatan) })}
+              onResetAll={() => apply({ angkatan: "", q: "" })}
+              pending={loading || catalog.loading}
+              resultCount={data ? { shown: data.students.length, noun: "mahasiswa" } : undefined}
             />
-          </>
-        )}
+          )
+        }}
       />
     </div>
   )

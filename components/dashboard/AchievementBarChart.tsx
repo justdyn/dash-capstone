@@ -77,13 +77,13 @@ export function AchievementBarChart({
           </Table>
         ) : (
           <ChartContainer config={config} className="aspect-auto h-64 w-full">
-            <BarChart data={rows}>
+            <BarChart accessibilityLayer data={rows}>
               <ChartCartesianGrid vertical={false} />
               <ChartXAxis dataKey="code" tickLine={false} axisLine={false} />
               <ChartYAxis domain={[0, 100]} tickLine={false} axisLine={false} />
-              <ChartTooltip content={<ChartTooltipContent />} />
+              <ChartTooltip cursor={false} content={<ChartTooltipContent hideIndicator formatter={(value) => Number(value).toLocaleString("id-ID")} />} />
               <ChartReferenceLine y={line} stroke="var(--chart-2)" />
-              <ChartBar dataKey="pct" fill="var(--color-pct)" radius={4} />
+              <ChartBar dataKey="pct" fill="var(--color-pct)" radius={4} isAnimationActive={false} />
             </BarChart>
           </ChartContainer>
         )}

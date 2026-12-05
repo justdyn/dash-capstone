@@ -87,7 +87,7 @@ class Threshold(Base, UUIDMixin):
         ),
         CheckConstraint("scope IN ('global', 'cpl')", name="ck_thresholds_scope"),
         CheckConstraint("skor_min >= 0 AND skor_min <= 100", name="ck_thresholds_skor"),
-        CheckConstraint("proporsi_min > 0 AND proporsi_min <= 1", name="ck_thresholds_proporsi"),
+        CheckConstraint("proporsi_min >= 0 AND proporsi_min <= 1", name="ck_thresholds_proporsi"),
     )
 
 

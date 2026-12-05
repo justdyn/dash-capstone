@@ -2,9 +2,16 @@ import uuid
 
 from fastapi import APIRouter, Query
 
-from app.exceptions import ForbiddenError
+from app.exceptions import AppException
 from app.routes.deps import CurrentUser, DbSession
-from app.schemas.followups import EvaluationRead, FollowupPatch, FollowupRead, FollowupWrite
+from app.schemas.followups import (
+    EvaluationRead,
+    FollowupFormOptions,
+    FollowupPatch,
+    FollowupRead,
+    FollowupWrite,
+)
+from app.services.followup_options import get_form_options
 from app.services.followups import (
     create_followup,
     delete_followup,
@@ -18,7 +25,7 @@ router = APIRouter(tags=["followups"])
 
 def _require_admin(user: CurrentUser) -> None:
     if user.role != "admin":
-        raise ForbiddenError()
+        raise AppException(403, "Hubungi admin prodi untuk mengubah tindak lanjut.")
 
 
 @router.get("/followups", response_model=list[FollowupRead])
@@ -28,8 +35,25 @@ def get_followups(
     cpl: str | None = None,
     course: str | None = None,
     status: str | None = Query(default=None),
+    target: str | None = None,
+    q: str | None = None,
+    include_evaluation: bool = False,
 ) -> list[FollowupRead]:
-    return [FollowupRead(**row) for row in list_followups(db, cpl, course, status)]
+    return [
+        FollowupRead(**row)
+        for row in list_followups(db, cpl, course, status, target, q, include_evaluation)
+    ]
+
+
+@router.get("/followups/form-options", response_model=FollowupFormOptions)
+def get_followup_form_options(
+    db: DbSession,
+    user: CurrentUser,
+    course_code: str | None = None,
+    cpl_code: str | None = None,
+    semester: str | None = None,
+) -> FollowupFormOptions:
+    return FollowupFormOptions(**get_form_options(db, course_code, cpl_code, semester))
 
 
 @router.post("/followups", response_model=FollowupRead, status_code=201)

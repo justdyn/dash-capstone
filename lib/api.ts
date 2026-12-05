@@ -1,8 +1,9 @@
 import type {
   CourseCplSummary,
   ImportBatch,
-  ImportComponentPreview,
   ImportErrorItem,
+  ImportPreview,
+  ImportResult,
   StudentCplBreakdown,
   StudentPortfolio,
   TokenResponse,
@@ -28,16 +29,41 @@ export function clearToken(): void {
   sessionStorage.removeItem(TOKEN_KEY)
 }
 
-async function parseError(res: Response): Promise<string> {
+export class ApiError extends Error {
+  fields: Record<string, string>
+
+  constructor(message: string, fields: Record<string, string> = {}) {
+    super(message)
+    this.fields = fields
+  }
+}
+
+async function readApiError(res: Response): Promise<ApiError> {
   try {
-    const data = (await res.json()) as { detail?: string | { msg?: string }[] }
-    if (typeof data.detail === "string") return data.detail
-    if (Array.isArray(data.detail) && data.detail[0]?.msg)
-      return data.detail[0].msg
+    const { detail } = (await res.json()) as {
+      detail?: string | { field?: string; message?: string; msg?: string; loc?: string[] }[]
+    }
+    if (typeof detail === "string") return new ApiError(detail)
+    if (Array.isArray(detail)) {
+      const message = detail[0]?.message ?? detail[0]?.msg
+      if (message) {
+        const fields: Record<string, string> = {}
+        for (const error of detail) {
+          const field = error.field ?? error.loc?.at(-1)
+          const text = error.message ?? error.msg
+          if (field && text) fields[field] = text
+        }
+        return new ApiError(message, fields)
+      }
+    }
   } catch {
     /* ignore */
   }
-  return res.statusText || "Request failed"
+  return new ApiError(res.statusText || "Request failed")
+}
+
+async function parseError(res: Response): Promise<string> {
+  return (await readApiError(res)).message
 }
 
 export async function login(
@@ -77,10 +103,7 @@ export class ImportValidationError extends Error {
   }
 }
 
-export async function previewSimkur(
-  token: string,
-  file: File
-): Promise<ImportComponentPreview[]> {
+export async function previewSimkur(token: string, file: File): Promise<ImportPreview> {
   const body = new FormData()
   body.set("file", file)
   const res = await fetch(`${getApiBaseUrl()}/api/v1/imports/simkur/preview`, {
@@ -105,8 +128,19 @@ export async function previewSimkur(
     if (errors.length) throw new ImportValidationError(message, errors)
     throw new Error(message)
   }
-  const data = (await res.json()) as { components: ImportComponentPreview[] }
-  return data.components
+  const data = (await res.json()) as Partial<ImportPreview> & {
+    components: ImportPreview["components"]
+  }
+  return {
+    course_code: data.course_code ?? null,
+    course_name: data.course_name ?? null,
+    class_section: data.class_section ?? null,
+    student_count: data.student_count ?? 0,
+    weight_sum: data.weight_sum ?? null,
+    components: data.components,
+    warnings: data.warnings ?? [],
+    categories: data.categories ?? [],
+  }
 }
 
 export async function importSimkur(
@@ -118,7 +152,7 @@ export async function importSimkur(
   courseName: string | undefined,
   angkatan: number,
   weights: Record<string, number>
-): Promise<ImportBatch> {
+): Promise<ImportResult> {
   const body = new FormData()
   body.set("file", file)
   body.set("semester", semester)
@@ -150,7 +184,7 @@ export async function importSimkur(
     if (errors.length) throw new ImportValidationError(message, errors)
     throw new Error(message)
   }
-  return res.json() as Promise<ImportBatch>
+  return res.json() as Promise<ImportResult>
 }
 
 export async function deleteImport(token: string, id: string): Promise<void> {
@@ -245,7 +279,7 @@ export async function apiSend<T>(method: string, path: string, body?: unknown): 
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (res.status === 204) return undefined as T
-  if (!res.ok) throw new Error(await parseError(res))
+  if (!res.ok) throw await readApiError(res)
   return res.json() as Promise<T>
 }
 
@@ -254,16 +288,17 @@ export function filenameFromDisposition(header: string | null): string {
   return match?.[1] ?? "cpl-export"
 }
 
-export async function downloadBlob(path: string, body: unknown): Promise<void> {
+export async function downloadBlob(path: string, body?: unknown): Promise<void> {
   const token = getToken()
   if (!token) throw new Error("Not authenticated")
+  // No body → GET download (e.g. Peta Pemenuhan CPL export).
   const res = await fetch(`${getApiBaseUrl()}${path}`, {
-    method: "POST",
+    method: body === undefined ? "GET" : "POST",
     headers: {
       Authorization: `Bearer ${token}`,
       "Content-Type": "application/json",
     },
-    body: JSON.stringify(body),
+    body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!res.ok) throw new Error(await parseError(res))
   const blob = await res.blob()

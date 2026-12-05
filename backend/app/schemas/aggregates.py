@@ -194,3 +194,76 @@ class StudentListResp(BaseModel):
 class SensitivityResp(BaseModel):
     semester: str | None = None
     rows: list[SensitivityRow] = Field(default_factory=list)
+
+
+class ClassSheetComponent(BaseModel):
+    id: str
+    week: str = ""
+    label: str
+    weight: float | None = None
+    class_mean: float | None = None
+
+
+class ClassSheetStudent(BaseModel):
+    nim: str
+    name: str
+    components: list[float | None]
+    total: float | None = None
+
+
+class ClassSheetKpis(BaseModel):
+    n: int
+    weighted_mean: float | None = None
+    weighted_median: float | None = None
+    components_below_70: int
+    component_count: int
+    low_score_students: int
+
+
+class ClassSheetResp(BaseModel):
+    meta: dict[str, str | None]
+    components: list[ClassSheetComponent]
+    kpis: ClassSheetKpis
+    students: list[ClassSheetStudent]
+
+
+class ProgramContributor(BaseModel):
+    course_code: str
+    course_name: str | None = None
+    sks: int | None = None
+    semester_ke: int | None = None
+    mapping_status: str
+    n: int
+    pct_capai: float | None = None
+    status: str
+
+
+class ProgramTrendPoint(TrendPoint):
+    contributors: list[ProgramContributor]
+
+
+class ProgramCpl(BaseModel):
+    code: str
+    title: str | None = None
+    weighting: str
+    n: int
+    rata_skor: float | None = None
+    pct_capai: float | None = None
+    status: str
+    contributors: list[ProgramContributor]
+
+
+class ExcludedCourse(BaseModel):
+    course_code: str
+    course_name: str | None = None
+    reason: str
+
+
+class ProgramResp(BaseModel):
+    formula_version: str
+    params: MetricParams
+    n_students: int
+    filters: dict[str, str | int | None]
+    cpls: list[ProgramCpl]
+    excluded_courses: list[ExcludedCourse]
+    warnings: list[str]

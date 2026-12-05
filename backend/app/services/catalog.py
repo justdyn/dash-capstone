@@ -1,5 +1,7 @@
 """Filter lists and threshold rows. No score math."""
 
+from datetime import UTC, datetime
+
 from fastapi import status
 from sqlalchemy.orm import Session
 
@@ -30,11 +32,13 @@ def list_filters(db: Session) -> dict:
         "classes": classes,
         "angkatan": sorted(year for (year,) in years if year is not None),
         "courses": sorted({b.course_code for b in batches}),
+        "latest_course": max(batches, key=lambda batch: (batch.created_at, str(batch.id))).course_code if batches else None,
+        "latest_semester_key": max((b.semester_key for b in batches), default=0),
     }
 
 
 def _ensure_global(db: Session) -> None:
-    row = db.query(Threshold).filter(Threshold.scope == "global").first()
+    row = curriculum_controller.get_threshold(db, "global", None)
     if row is None:
         db.add(Threshold(scope="global", skor_min=66, proporsi_min=0.75, is_official=False))
         db.commit()
@@ -42,19 +46,20 @@ def _ensure_global(db: Session) -> None:
 
 def list_thresholds(db: Session) -> list[dict]:
     _ensure_global(db)
-    rows = db.query(Threshold).all()
-    cpls = {c.id: c.code for c in curriculum_controller.list_cpls(db)}
     return [
         {
             "id": row.id,
             "scope": row.scope,
-            "cpl_code": cpls.get(row.cpl_id) if row.cpl_id else None,
+            "cpl_code": code,
             "skor_min": float(row.skor_min),
             "proporsi_min": float(row.proporsi_min),
             "is_official": bool(row.is_official),
             "note": row.note,
+            "updated_by": row.updated_by,
+            "updated_by_name": name or email,
+            "updated_at": row.updated_at if row.updated_at.tzinfo else row.updated_at.replace(tzinfo=UTC),
         }
-        for row in rows
+        for row, code, name, email in curriculum_controller.list_thresholds(db)
     ]
 
 
@@ -64,14 +69,12 @@ def upsert_threshold(db: Session, user_id, body: dict) -> dict:
     if scope == "cpl":
         code = body.get("cpl_code")
         if not code:
-            raise AppException(status.HTTP_422_UNPROCESSABLE_ENTITY, "cpl_code is required")
+            raise AppException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Pilih CPL untuk menyimpan ambang khusus.")
         cpl = curriculum_controller.get_cpl_by_code(db, code)
         if cpl is None:
-            raise AppException(status.HTTP_404_NOT_FOUND, "CPL not found")
+            raise AppException(status.HTTP_404_NOT_FOUND, "CPL tidak ditemukan. Pilih CPL dari daftar.")
         cpl_id = cpl.id
-    query = db.query(Threshold).filter(Threshold.scope == scope)
-    query = query.filter(Threshold.cpl_id.is_(None) if cpl_id is None else Threshold.cpl_id == cpl_id)
-    row = query.first()
+    row = curriculum_controller.get_threshold(db, scope, cpl_id, for_update=True)
     if row is None:
         row = Threshold(scope=scope, cpl_id=cpl_id)
         db.add(row)
@@ -80,6 +83,6 @@ def upsert_threshold(db: Session, user_id, body: dict) -> dict:
     row.is_official = body.get("is_official", False)
     row.note = body.get("note")
     row.updated_by = user_id
+    row.updated_at = datetime.now(UTC)
     db.commit()
-    db.refresh(row)
-    return list_thresholds(db)[[item["id"] for item in list_thresholds(db)].index(row.id)]
+    return next(item for item in list_thresholds(db) if item["id"] == row.id)

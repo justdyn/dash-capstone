@@ -1,5 +1,3 @@
-import Link from "next/link"
-
 import { StatusBadge } from "@/components/dashboard/StatusBadge"
 import {
   Table,
@@ -13,10 +11,12 @@ import { formatMetric } from "@/lib/dashboard-format"
 
 export function GapTable({
   rows,
-  query,
+  onOpen,
+  action,
 }: {
   rows: { code: string; pct: number | null; status: string; contributor: string | null }[]
-  query: string
+  onOpen: (code: string) => void
+  action?: (code: string) => React.ReactNode
 }) {
   if (rows.length === 0) return null
   return (
@@ -27,21 +27,23 @@ export function GapTable({
           <TableHead className="text-right">% capaian</TableHead>
           <TableHead>Status</TableHead>
           <TableHead>Kontributor utama</TableHead>
+          {action && <TableHead>Tindak lanjut</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
         {rows.map((row) => (
           <TableRow key={row.code}>
             <TableCell>
-              <Link className="font-mono underline" href={`/cpl/${encodeURIComponent(row.code)}${query}`}>
+              <button type="button" className="font-mono underline" onClick={() => onOpen(row.code)}>
                 {row.code}
-              </Link>
+              </button>
             </TableCell>
             <TableCell className="text-right font-mono">{formatMetric(row.pct)}</TableCell>
             <TableCell>
               <StatusBadge status={row.status} />
             </TableCell>
             <TableCell>{row.contributor ?? "—"}</TableCell>
+            {action && <TableCell>{action(row.code)}</TableCell>}
           </TableRow>
         ))}
       </TableBody>

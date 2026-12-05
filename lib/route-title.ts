@@ -2,6 +2,7 @@ export function routeTitle(pathname: string): string {
   if (pathname === '/') return 'Dasbor';
   if (pathname === '/import') return 'Impor';
   if (pathname === '/export') return 'Ekspor';
+  if (pathname === '/users') return 'Pengguna';
   if (pathname === '/students') return 'Mahasiswa';
   if (pathname === '/students/') return 'Mahasiswa';
   if (pathname.startsWith('/cpl/')) {

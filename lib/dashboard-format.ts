@@ -14,6 +14,27 @@ export function parseFilters(params: URLSearchParams): DashFilters {
   }
 }
 
+export function updateDashboardParams(params: Pick<URLSearchParams, "toString">, values: Record<string, string | undefined>) {
+  const next = new URLSearchParams(params.toString())
+  for (const [key, value] of Object.entries(values)) {
+    if (value) next.set(key, value)
+    else next.delete(key)
+  }
+  return next
+}
+
+export function classRedirectQuery(params: URLSearchParams) {
+  return updateDashboardParams(params, {
+    tab: "kelas",
+    k_course: params.get("k_course") ?? params.get("course") ?? "",
+    k_class: params.get("k_class") ?? params.get("class") ?? "",
+    k_semester: params.get("k_semester") ?? params.get("semester") ?? "",
+    course: "",
+    class: "",
+    semester: "",
+  })
+}
+
 export function statusLabel(status: string): string {
   if (status === "TERCAPAI") return "Tercapai"
   if (status === "BELUM") return "Belum tercapai"
@@ -23,7 +44,11 @@ export function statusLabel(status: string): string {
 
 export function formatMetric(value: number | null | undefined, digits = 1): string {
   if (value == null || Number.isNaN(value)) return "—"
-  return value.toFixed(digits)
+  return value.toLocaleString("id-ID", { minimumFractionDigits: digits, maximumFractionDigits: digits })
+}
+
+export function formatPercent(value: number | null): string {
+  return value === null ? "—" : `${value.toLocaleString("id-ID", { maximumFractionDigits: 1 })}%`
 }
 
 export function metricsQuery(filters: DashFilters): string | null {

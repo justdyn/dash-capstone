@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from app.controllers.user import user_controller
 from app.core.database import get_db
 from app.core.security import decode_access_token
-from app.exceptions import InvalidCredentialsError
+from app.exceptions import ForbiddenError, InvalidCredentialsError
 from app.models.user import User
 
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/login")
@@ -34,3 +34,13 @@ def get_current_user(db: DbSession, token: Annotated[str, Depends(oauth2_scheme)
 
 
 CurrentUser = Annotated[User, Depends(get_current_user)]
+
+
+def get_current_admin(user: CurrentUser) -> User:
+    # US-02: hak akses ditegakkan di server, bukan hanya disembunyikan di UI.
+    if user.role != "admin":
+        raise ForbiddenError("Hanya Admin yang dapat mengelola pengguna.")
+    return user
+
+
+AdminUser = Annotated[User, Depends(get_current_admin)]

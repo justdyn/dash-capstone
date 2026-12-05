@@ -319,7 +319,7 @@ def test_viewer_cannot_write_thresholds(client, db_session):
         json={"scope": "global", "skor_min": 66, "proporsi_min": 0.75},
     )
     assert response.status_code == 403
-    assert response.json()["detail"] == "Not allowed"
+    assert response.json()["detail"] == "Hubungi admin prodi untuk mengubah ambang."
 
 
 def test_angkatan_filter_uses_student_column(client, db_session):

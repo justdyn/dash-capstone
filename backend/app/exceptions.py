@@ -3,19 +3,19 @@ from fastapi.responses import JSONResponse
 
 
 class AppException(Exception):
-    def __init__(self, status_code: int, detail: str) -> None:
+    def __init__(self, status_code: int, detail: str | list[dict[str, str]]) -> None:
         self.status_code = status_code
         self.detail = detail
 
 
 class UserNotFoundError(AppException):
     def __init__(self) -> None:
-        super().__init__(status.HTTP_404_NOT_FOUND, "User not found")
+        super().__init__(status.HTTP_404_NOT_FOUND, "Akun tidak ditemukan.")
 
 
 class UserAlreadyExistsError(AppException):
     def __init__(self) -> None:
-        super().__init__(status.HTTP_409_CONFLICT, "User with this email already exists")
+        super().__init__(status.HTTP_409_CONFLICT, "Email sudah terdaftar untuk akun lain.")
 
 
 class InvalidCredentialsError(AppException):
@@ -29,8 +29,8 @@ class RegistrationDisabledError(AppException):
 
 
 class ForbiddenError(AppException):
-    def __init__(self) -> None:
-        super().__init__(status.HTTP_403_FORBIDDEN, "Not allowed")
+    def __init__(self, detail: str = "Not allowed") -> None:
+        super().__init__(status.HTTP_403_FORBIDDEN, detail)
 
 
 class ImportValidationError(AppException):

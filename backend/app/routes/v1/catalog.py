@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.exceptions import ForbiddenError
+from app.exceptions import AppException
 from app.routes.deps import CurrentUser, DbSession
 from app.schemas.catalog import FiltersRead, ThresholdRead, ThresholdUpsert
 from app.services.catalog import list_filters, list_thresholds, upsert_threshold
@@ -10,7 +10,7 @@ router = APIRouter(tags=["catalog"])
 
 def _require_admin(user: CurrentUser) -> None:
     if user.role != "admin":
-        raise ForbiddenError()
+        raise AppException(403, "Hubungi admin prodi untuk mengubah ambang.")
 
 
 @router.get("/filters", response_model=FiltersRead)

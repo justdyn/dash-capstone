@@ -1,5 +1,6 @@
 import csv
 import json
+import logging
 from pathlib import Path
 
 from sqlalchemy.orm import Session
@@ -9,6 +10,10 @@ from app.controllers.simkur import simkur_controller
 from fastapi import status
 
 from app.exceptions import AppException
+from app.models.simkur import Course
+from app.services.curriculum_read import mapping_approval_issue
+
+logger = logging.getLogger(__name__)
 
 DEFAULT_SEED = (
     Path(__file__).resolve().parent.parent / "data" / "seeds" / "si2514024-mapping.json"
@@ -68,6 +73,19 @@ def payload_from_mapping_csv(path: Path) -> dict:
     }
 
 
+def _mapping_state(db: Session, course: Course) -> tuple:
+    cpmk_ids = curriculum_controller.list_course_cpmk_ids(db, course.id)
+    links = curriculum_controller.list_cpl_links_for_cpmks(db, cpmk_ids)
+    return (
+        (course.semester_ke, course.sks),
+        {(cpmk.id, cpmk.title) for cpmk in curriculum_controller.list_cpmks_by_ids(db, cpmk_ids)},
+        {(link.cpmk_id, link.cpl_id, link.weight) for link in links},
+        {(cpl.id, cpl.title) for cpl in curriculum_controller.get_cpls_by_ids(db, list({link.cpl_id for link in links}))},
+        {(sub.id, sub.title, sub.simkur_code) for sub in curriculum_controller.list_sub_cpmks_for_cpmks(db, cpmk_ids)},
+        {(code, component.sub_cpmk_id) for code, component in simkur_controller.get_components_by_course(db, course.id).items()},
+    )
+
+
 def apply_mapping_seed(db: Session, seed_path: Path | None = None, variant: str | None = None) -> dict:
     """Idempotent upsert of CPL/CPMK/sub-CPMK + link assessment components by simkur_code."""
     if variant in (None, "", "default"):
@@ -82,11 +100,20 @@ def apply_mapping_seed(db: Session, seed_path: Path | None = None, variant: str 
     if not course_code:
         raise AppException(status.HTTP_422_UNPROCESSABLE_ENTITY, "Seed missing course_code")
 
-    course = simkur_controller.get_course_by_code(db, course_code)
+    course = curriculum_controller.get_course_by_code(db, course_code, for_update=True)
     if course is None:
         course = simkur_controller.create_course(
             db, course_code, payload.get("course_name")
         )
+    official_states = [
+        (item, _mapping_state(db, item))
+        for item in curriculum_controller.list_courses(db)
+        if item.mapping_status == "RESMI"
+    ]
+    # Optional (LKPS 2.0 Tabel 2.B.3); old seeds without these keys leave the columns untouched.
+    for key in ("semester_ke", "sks"):
+        if payload.get(key) is not None:
+            setattr(course, key, int(payload[key]))
     db.flush()
 
     cpl_by_code: dict[str, object] = {}
@@ -141,7 +168,12 @@ def apply_mapping_seed(db: Session, seed_path: Path | None = None, variant: str 
         for simkur_code in codes:
             code_to_sub[str(simkur_code)] = sub.id
     linked = curriculum_controller.link_components_to_sub_cpmks(db, course.id, code_to_sub)
-    course.mapping_status = "ESTIMASI"
+    db.flush()
+    for item, before in official_states:
+        issue = mapping_approval_issue(db, item)
+        if issue or before != _mapping_state(db, item):
+            item.mapping_status = "ESTIMASI"
+            logger.warning("Pemetaan %s kembali ESTIMASI: %s", item.code, issue or "isi pemetaan berubah saat seed")
     db.commit()
 
     return {

@@ -9,6 +9,11 @@ from statistics import median
 
 import openpyxl
 
+from app.controllers.curriculum import curriculum_controller
+from app.controllers.simkur import simkur_controller
+from app.services.cpl_aggregate import resolve_component_weight
+from app.services.cpl_metrics import _batches
+
 _META = re.compile(
     r"RPS:\s*(?P<nama>.+?)\s*-\s*(?P<kode>\S+)\s*\|\s*Kelas:\s*(?P<kelas>.+)"
 )
@@ -192,3 +197,50 @@ def _round(value: float | None, digits: int) -> float | None:
     if value is None:
         return None
     return round(value, digits)
+
+
+def from_import(db, course_code: str, semester: str | None, class_section: str | None) -> dict | None:
+    """Class sheet from an imported batch. Letters, bentuk and kategori are not stored at import."""
+    batches = sorted(_batches(db, course_code, semester, class_section), key=lambda b: b.class_section or "")
+    if not batches:
+        return None
+    batch = batches[0]
+    course = curriculum_controller.get_course_by_code(db, batch.course_code)
+    rows = simkur_controller.class_sheet_rows(db, batch.id)
+    codes: dict[str, dict] = {}
+    by_nim: dict[str, dict] = {}
+    for nim, name, code, label, weight, score in rows:
+        codes.setdefault(code, {"id": code, "week": "", "label": label or code,
+                                "weight": resolve_component_weight(batch.component_weights, code, weight)})
+        by_nim.setdefault(nim, {"nim": nim, "name": name or nim, "scores": {}})["scores"][code] = (
+            None if score is None else float(score)
+        )
+    components = sorted(codes.values(), key=lambda c: c["id"])
+    students = []
+    for entry in sorted(by_nim.values(), key=lambda e: e["nim"]):
+        values = [entry["scores"].get(c["id"]) for c in components]
+        pairs = [(v, c["weight"]) for v, c in zip(values, components) if v is not None and c["weight"]]
+        total_w = sum(w for _, w in pairs)
+        total = sum(v * w for v, w in pairs) / total_w if total_w else None
+        students.append({"nim": entry["nim"], "name": entry["name"], "components": values,
+                         "total": _round(total, 2) if total is not None else None})
+    for index, column in enumerate(components):
+        present = [s["components"][index] for s in students if s["components"][index] is not None]
+        column["class_mean"] = _round(_avg(present), 1) if present else None
+    totals = [s["total"] for s in students if s["total"] is not None]
+    return {
+        "meta": {"nama_mk": course.name if course else batch.course_code, "kode_mk": batch.course_code,
+                 "kelas": batch.class_section or "-", "semester": batch.semester,
+                 "batch_id": str(batch.id), "imported_at": batch.created_at.isoformat() if batch.created_at else None,
+                 "mapping_status": course.mapping_status if course else None},
+        "components": components,
+        "kpis": {
+            "n": len(students),
+            "weighted_mean": _round(_avg(totals), 2) if totals else None,
+            "weighted_median": _round(median(totals), 2) if totals else None,
+            "components_below_70": sum(1 for c in components if c["class_mean"] is not None and c["class_mean"] < 70),
+            "component_count": len(components),
+            "low_score_students": sum(1 for s in students if any(v is not None and v <= 25 for v in s["components"])),
+        },
+        "students": students,
+    }

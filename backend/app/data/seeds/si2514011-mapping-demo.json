@@ -1,0 +1,123 @@
+{
+  "_note": "DATA DEMO untuk uji multi-template (bimbingan 2026-12-04). Bukan pemetaan resmi prodi; ganti dengan RPS/OBE prodi sebelum dipakai untuk akreditasi. semester_ke/sks DEMO (tebakan dari kode MK), ganti dengan data kurikulum prodi.",
+  "course_code": "SI2514011",
+  "course_name": "Desain dan Manajemen Jaringan Komputer",
+  "semester_ke": 4,
+  "sks": 3,
+  "cpls": [
+    {
+      "code": "CPL-08",
+      "title": "Mampu merancang solusi berbasis teknologi informasi"
+    },
+    {
+      "code": "CPL-10",
+      "title": "Mampu berkomunikasi dan bekerja dalam tim"
+    }
+  ],
+  "cpmks": [
+    {
+      "code": "CPMK-DMJK-01",
+      "title": "[DEMO] Merancang, mengonfigurasi, dan menguji jaringan komputer",
+      "cpl_contributions": [
+        {
+          "cpl_code": "CPL-08",
+          "weight": 1.0
+        }
+      ]
+    },
+    {
+      "code": "CPMK-DMJK-02",
+      "title": "[DEMO] Mendokumentasikan dan mempresentasikan rancangan jaringan dalam tim",
+      "cpl_contributions": [
+        {
+          "cpl_code": "CPL-10",
+          "weight": 0.6
+        },
+        {
+          "cpl_code": "CPL-08",
+          "weight": 0.4
+        }
+      ]
+    }
+  ],
+  "sub_cpmks": [
+    {
+      "code": "SUB-DMJK-01",
+      "cpmk_code": "CPMK-DMJK-02",
+      "title": "Keaktifan dan Diskusi",
+      "simkur_code": "24135"
+    },
+    {
+      "code": "SUB-DMJK-02",
+      "cpmk_code": "CPMK-DMJK-01",
+      "title": "Tugas 1 Desain dan Perencanaan IP Address",
+      "simkur_code": "24141"
+    },
+    {
+      "code": "SUB-DMJK-03",
+      "cpmk_code": "CPMK-DMJK-01",
+      "title": "Tugas 2 Konfigurasi Switching dan Routing",
+      "simkur_code": "24179"
+    },
+    {
+      "code": "SUB-DMJK-04",
+      "cpmk_code": "CPMK-DMJK-01",
+      "title": "Checkpoint Praktikum Pekan 2-4",
+      "simkur_code": "24180"
+    },
+    {
+      "code": "SUB-DMJK-05",
+      "cpmk_code": "CPMK-DMJK-01",
+      "title": "Checkpoint Praktikum Pekan 5-7",
+      "simkur_code": "24316"
+    },
+    {
+      "code": "SUB-DMJK-06",
+      "cpmk_code": "CPMK-DMJK-01",
+      "title": "UTS Ujian Praktik Individual",
+      "simkur_code": "24317"
+    },
+    {
+      "code": "SUB-DMJK-07",
+      "cpmk_code": "CPMK-DMJK-01",
+      "title": "Checkpoint Praktikum Pekan 9-10",
+      "simkur_code": "24326"
+    },
+    {
+      "code": "SUB-DMJK-08",
+      "cpmk_code": "CPMK-DMJK-01",
+      "title": "Checkpoint Praktikum Pekan 11-12",
+      "simkur_code": "24327"
+    },
+    {
+      "code": "SUB-DMJK-09",
+      "cpmk_code": "CPMK-DMJK-01",
+      "title": "Tugas 4 Analisis Relevansi 5G dan Otomasi Jaringan",
+      "simkur_code": "24328"
+    },
+    {
+      "code": "SUB-DMJK-10",
+      "cpmk_code": "CPMK-DMJK-01",
+      "title": "UAS Praktik Individual",
+      "simkur_code": "24411"
+    },
+    {
+      "code": "SUB-DMJK-11",
+      "cpmk_code": "CPMK-DMJK-01",
+      "title": "UAS Teori",
+      "simkur_code": "24412"
+    },
+    {
+      "code": "SUB-DMJK-12",
+      "cpmk_code": "CPMK-DMJK-02",
+      "title": "Tugas 3 Dokumen Rancangan Proyek Akhir",
+      "simkur_code": "24413"
+    },
+    {
+      "code": "SUB-DMJK-13",
+      "cpmk_code": "CPMK-DMJK-02",
+      "title": "UAS Presentasi dan Demo Tim",
+      "simkur_code": "24414"
+    }
+  ]
+}

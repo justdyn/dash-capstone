@@ -1,0 +1,599 @@
+[
+  {
+    "file": "pemweb_SI2514024_A.xlsx",
+    "course_code": "SI2514024",
+    "class_section": "A",
+    "student_count": 38,
+    "weight_sum": 100.0,
+    "components": [
+      {
+        "simkur_code": "24828",
+        "weight": 2.0
+      },
+      {
+        "simkur_code": "24829",
+        "weight": 4.0
+      },
+      {
+        "simkur_code": "24830",
+        "weight": 3.0
+      },
+      {
+        "simkur_code": "24858",
+        "weight": 1.0
+      },
+      {
+        "simkur_code": "24859",
+        "weight": 2.0
+      },
+      {
+        "simkur_code": "24860",
+        "weight": 2.0
+      },
+      {
+        "simkur_code": "24861",
+        "weight": 4.0
+      },
+      {
+        "simkur_code": "24862",
+        "weight": 3.0
+      },
+      {
+        "simkur_code": "25180",
+        "weight": 20.0
+      },
+      {
+        "simkur_code": "25181",
+        "weight": 2.0
+      },
+      {
+        "simkur_code": "25182",
+        "weight": 4.0
+      },
+      {
+        "simkur_code": "25183",
+        "weight": 7.0
+      },
+      {
+        "simkur_code": "25184",
+        "weight": 7.0
+      },
+      {
+        "simkur_code": "25185",
+        "weight": 8.0
+      },
+      {
+        "simkur_code": "25186",
+        "weight": 3.0
+      },
+      {
+        "simkur_code": "25187",
+        "weight": 6.0
+      },
+      {
+        "simkur_code": "25188",
+        "weight": 10.0
+      },
+      {
+        "simkur_code": "25189",
+        "weight": 7.0
+      },
+      {
+        "simkur_code": "25190",
+        "weight": 5.0
+      }
+    ],
+    "expect": "ok",
+    "notes": "real export Pemrograman Web, integer weights"
+  },
+  {
+    "file": "dmjk_SI2514011_C.xlsx",
+    "course_code": "SI2514011",
+    "class_section": "C",
+    "student_count": 35,
+    "weight_sum": 100.0,
+    "components": [
+      {
+        "simkur_code": "24135",
+        "weight": 5.0
+      },
+      {
+        "simkur_code": "24141",
+        "weight": 2.5
+      },
+      {
+        "simkur_code": "24179",
+        "weight": 2.5
+      },
+      {
+        "simkur_code": "24180",
+        "weight": 6.0
+      },
+      {
+        "simkur_code": "24316",
+        "weight": 6.0
+      },
+      {
+        "simkur_code": "24317",
+        "weight": 25.0
+      },
+      {
+        "simkur_code": "24326",
+        "weight": 4.0
+      },
+      {
+        "simkur_code": "24327",
+        "weight": 4.0
+      },
+      {
+        "simkur_code": "24328",
+        "weight": 2.5
+      },
+      {
+        "simkur_code": "24411",
+        "weight": 18.0
+      },
+      {
+        "simkur_code": "24412",
+        "weight": 8.0
+      },
+      {
+        "simkur_code": "24413",
+        "weight": 2.5
+      },
+      {
+        "simkur_code": "24414",
+        "weight": 14.0
+      }
+    ],
+    "expect": "ok",
+    "notes": "real export DMJK, decimal weights 2.50, some zeros"
+  },
+  {
+    "file": "kapsel_SI2515055_X.xlsx",
+    "course_code": "SI2515055",
+    "class_section": "X",
+    "student_count": 23,
+    "weight_sum": 100.0,
+    "components": [
+      {
+        "simkur_code": "27402",
+        "weight": 5.0
+      },
+      {
+        "simkur_code": "27430",
+        "weight": 5.0
+      },
+      {
+        "simkur_code": "27431",
+        "weight": 6.0
+      },
+      {
+        "simkur_code": "27432",
+        "weight": 4.0
+      },
+      {
+        "simkur_code": "27443",
+        "weight": 10.0
+      },
+      {
+        "simkur_code": "27444",
+        "weight": 5.0
+      },
+      {
+        "simkur_code": "27524",
+        "weight": 10.0
+      },
+      {
+        "simkur_code": "27525",
+        "weight": 5.0
+      },
+      {
+        "simkur_code": "27526",
+        "weight": 5.0
+      },
+      {
+        "simkur_code": "27528",
+        "weight": 8.0
+      },
+      {
+        "simkur_code": "27530",
+        "weight": 3.0
+      },
+      {
+        "simkur_code": "27532",
+        "weight": 4.0
+      },
+      {
+        "simkur_code": "27533",
+        "weight": 15.0
+      },
+      {
+        "simkur_code": "27535",
+        "weight": 3.0
+      },
+      {
+        "simkur_code": "27537",
+        "weight": 10.0
+      },
+      {
+        "simkur_code": "27538",
+        "weight": 2.0
+      }
+    ],
+    "expect": "ok",
+    "notes": "real export Kapita Selekta, leading-zero text NIM"
+  },
+  {
+    "file": "dosen_a_SI2511001_A.xlsx",
+    "course_code": "SI2511001",
+    "class_section": "A",
+    "student_count": 28,
+    "weight_sum": 100,
+    "components": [
+      {
+        "simkur_code": "91000",
+        "weight": 20.0
+      },
+      {
+        "simkur_code": "91001",
+        "weight": 40.0
+      },
+      {
+        "simkur_code": "91002",
+        "weight": 40.0
+      }
+    ],
+    "expect": "ok",
+    "notes": "few components, large weights"
+  },
+  {
+    "file": "dosen_b_SI2512002_B.xlsx",
+    "course_code": "SI2512002",
+    "class_section": "B",
+    "student_count": 32,
+    "weight_sum": 100.0,
+    "components": [
+      {
+        "simkur_code": "92000",
+        "weight": 1.92
+      },
+      {
+        "simkur_code": "92001",
+        "weight": 5.77
+      },
+      {
+        "simkur_code": "92002",
+        "weight": 1.92
+      },
+      {
+        "simkur_code": "92003",
+        "weight": 5.77
+      },
+      {
+        "simkur_code": "92004",
+        "weight": 1.92
+      },
+      {
+        "simkur_code": "92005",
+        "weight": 5.77
+      },
+      {
+        "simkur_code": "92006",
+        "weight": 1.92
+      },
+      {
+        "simkur_code": "92007",
+        "weight": 5.77
+      },
+      {
+        "simkur_code": "92008",
+        "weight": 1.92
+      },
+      {
+        "simkur_code": "92009",
+        "weight": 5.77
+      },
+      {
+        "simkur_code": "92010",
+        "weight": 1.92
+      },
+      {
+        "simkur_code": "92011",
+        "weight": 5.77
+      },
+      {
+        "simkur_code": "92012",
+        "weight": 1.92
+      },
+      {
+        "simkur_code": "92013",
+        "weight": 5.77
+      },
+      {
+        "simkur_code": "92014",
+        "weight": 1.92
+      },
+      {
+        "simkur_code": "92015",
+        "weight": 5.77
+      },
+      {
+        "simkur_code": "92016",
+        "weight": 1.92
+      },
+      {
+        "simkur_code": "92017",
+        "weight": 5.77
+      },
+      {
+        "simkur_code": "92018",
+        "weight": 1.92
+      },
+      {
+        "simkur_code": "92019",
+        "weight": 5.77
+      },
+      {
+        "simkur_code": "92020",
+        "weight": 1.92
+      },
+      {
+        "simkur_code": "92021",
+        "weight": 5.77
+      },
+      {
+        "simkur_code": "92022",
+        "weight": 1.92
+      },
+      {
+        "simkur_code": "92023",
+        "weight": 5.77
+      },
+      {
+        "simkur_code": "92024",
+        "weight": 3.85
+      },
+      {
+        "simkur_code": "92025",
+        "weight": 3.87
+      }
+    ],
+    "expect": "ok",
+    "notes": "26 components, small decimal weights"
+  },
+  {
+    "file": "dosen_c_SI2513003_C.xlsx",
+    "course_code": "SI2513003",
+    "class_section": "C",
+    "student_count": 24,
+    "weight_sum": 100,
+    "components": [
+      {
+        "simkur_code": "93000",
+        "weight": 15.0
+      },
+      {
+        "simkur_code": "93001",
+        "weight": 25.0
+      },
+      {
+        "simkur_code": "93002",
+        "weight": 25.0
+      },
+      {
+        "simkur_code": "93003",
+        "weight": 35.0
+      }
+    ],
+    "expect": "ok",
+    "notes": "leading-zero text NIMs, names with apostrophes/hyphens"
+  },
+  {
+    "file": "dosen_d_SI2514004_A.xlsx",
+    "course_code": "SI2514004",
+    "class_section": "A",
+    "student_count": 30,
+    "weight_sum": 100,
+    "components": [
+      {
+        "simkur_code": "94000",
+        "weight": 10.0
+      },
+      {
+        "simkur_code": "94001",
+        "weight": 20.0
+      },
+      {
+        "simkur_code": "94002",
+        "weight": 25.0
+      },
+      {
+        "simkur_code": "94003",
+        "weight": 20.0
+      },
+      {
+        "simkur_code": "94004",
+        "weight": 25.0
+      }
+    ],
+    "expect": "ok",
+    "notes": "NIM, ids and scores stored as floats (like the AI-made file)"
+  },
+  {
+    "file": "dosen_e_SI2515005_B.xlsx",
+    "course_code": "SI2515005",
+    "class_section": "B",
+    "student_count": 30,
+    "weight_sum": 100,
+    "components": [
+      {
+        "simkur_code": "95000",
+        "weight": 10.0
+      },
+      {
+        "simkur_code": "95001",
+        "weight": 10.0
+      },
+      {
+        "simkur_code": "95002",
+        "weight": 30.0
+      },
+      {
+        "simkur_code": "95003",
+        "weight": 20.0
+      },
+      {
+        "simkur_code": "95004",
+        "weight": 30.0
+      }
+    ],
+    "expect": "ok",
+    "notes": "about 10% blank score cells"
+  },
+  {
+    "file": "dosen_f_SI2516006_A.xlsx",
+    "course_code": "SI2516006",
+    "class_section": "A",
+    "student_count": 26,
+    "weight_sum": 100.0,
+    "components": [
+      {
+        "simkur_code": "96000",
+        "weight": 12.5
+      },
+      {
+        "simkur_code": "96001",
+        "weight": 12.5
+      },
+      {
+        "simkur_code": "96002",
+        "weight": 25.0
+      },
+      {
+        "simkur_code": "96003",
+        "weight": 25.0
+      },
+      {
+        "simkur_code": "96004",
+        "weight": 25.0
+      }
+    ],
+    "expect": "ok",
+    "notes": "labels without 'Minggu' prefix, comma decimals (12,5)"
+  },
+  {
+    "file": "dosen_g_SI2517007_C.xlsx",
+    "course_code": "SI2517007",
+    "class_section": "C",
+    "student_count": 25,
+    "weight_sum": 95,
+    "components": [
+      {
+        "simkur_code": "97000",
+        "weight": 20.0
+      },
+      {
+        "simkur_code": "97001",
+        "weight": 30.0
+      },
+      {
+        "simkur_code": "97002",
+        "weight": 15.0
+      },
+      {
+        "simkur_code": "97003",
+        "weight": 30.0
+      }
+    ],
+    "expect": "warning",
+    "notes": "header weights sum to 95"
+  },
+  {
+    "file": "ai_made_SI2514024_A.xlsx",
+    "course_code": "SI2514024",
+    "class_section": "A",
+    "student_count": 38,
+    "weight_sum": 100.0,
+    "components": [
+      {
+        "simkur_code": "24828",
+        "weight": 2.0
+      },
+      {
+        "simkur_code": "24829",
+        "weight": 4.0
+      },
+      {
+        "simkur_code": "24830",
+        "weight": 3.0
+      },
+      {
+        "simkur_code": "24858",
+        "weight": 1.0
+      },
+      {
+        "simkur_code": "24859",
+        "weight": 2.0
+      },
+      {
+        "simkur_code": "24860",
+        "weight": 2.0
+      },
+      {
+        "simkur_code": "24861",
+        "weight": 4.0
+      },
+      {
+        "simkur_code": "24862",
+        "weight": 3.0
+      },
+      {
+        "simkur_code": "25180",
+        "weight": 20.0
+      },
+      {
+        "simkur_code": "25181",
+        "weight": 2.0
+      },
+      {
+        "simkur_code": "25182",
+        "weight": 4.0
+      },
+      {
+        "simkur_code": "25183",
+        "weight": 7.0
+      },
+      {
+        "simkur_code": "25184",
+        "weight": 7.0
+      },
+      {
+        "simkur_code": "25185",
+        "weight": 8.0
+      },
+      {
+        "simkur_code": "25186",
+        "weight": 3.0
+      },
+      {
+        "simkur_code": "25187",
+        "weight": 6.0
+      },
+      {
+        "simkur_code": "25188",
+        "weight": 10.0
+      },
+      {
+        "simkur_code": "25189",
+        "weight": 7.0
+      },
+      {
+        "simkur_code": "25190",
+        "weight": 5.0
+      }
+    ],
+    "expect": "ok",
+    "notes": "AI-made filled file: floats everywhere, hardcoded Total, RATA-RATA row in other sheets"
+  }
+]

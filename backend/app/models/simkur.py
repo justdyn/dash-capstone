@@ -28,7 +28,14 @@ class Course(Base, UUIDMixin):
         String(16), nullable=False, default="ESTIMASI", server_default="ESTIMASI"
     )
 
-    __table_args__ = (CheckConstraint("mapping_status IN ('ESTIMASI', 'RESMI')", name="ck_courses_mapping_status"),)
+    semester_ke: Mapped[int | None] = mapped_column(nullable=True)
+    sks: Mapped[int | None] = mapped_column(nullable=True)
+
+    __table_args__ = (
+        CheckConstraint("mapping_status IN ('ESTIMASI', 'RESMI')", name="ck_courses_mapping_status"),
+        CheckConstraint("semester_ke BETWEEN 1 AND 8", name="ck_courses_semester_ke"),
+        CheckConstraint("sks BETWEEN 1 AND 24", name="ck_courses_sks"),
+    )
 
 
 class Student(Base, UUIDMixin):

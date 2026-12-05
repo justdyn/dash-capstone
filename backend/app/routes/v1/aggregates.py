@@ -5,9 +5,12 @@ from fastapi import APIRouter, Query
 from app.exceptions import AppException, ForbiddenError
 from app.routes.deps import CurrentUser, DbSession
 from app.schemas.aggregates import (
+    ClassSheetResp,
     CourseCplSummary,
     DistributionResp,
     MetricsResp,
+    ProgramResp,
+    ProgramTrendPoint,
     RecomputeResult,
     SensitivityResp,
     StudentCplBreakdown,
@@ -16,6 +19,8 @@ from app.schemas.aggregates import (
     TrendPoint,
     Contributor,
 )
+from app.services.cpl_program import get_program, get_program_trend
+from app.services.class_sheet_metrics import from_import as class_sheet_from_import
 from app.services.cpl_aggregate import (
     DEFAULT_THRESHOLD_PERCENT,
     FORMULA_VERSION,
@@ -130,6 +135,43 @@ def cpl_sensitivity(
     return SensitivityResp(
         **get_sensitivity(db, course_code, cpl_code, class_section, angkatan)
     )
+
+
+@router.get("/aggregates/program", response_model=ProgramResp)
+def program_metrics(
+    db: DbSession,
+    user: CurrentUser,
+    semester: str | None = None,
+    angkatan: int | None = None,
+    skor_min: Annotated[float | None, Query(ge=0, le=100)] = None,
+    proporsi_min: Annotated[float | None, Query(ge=0, le=1)] = None,
+) -> ProgramResp:
+    return ProgramResp(**get_program(db, semester, angkatan, skor_min, proporsi_min))
+
+
+@router.get("/aggregates/program/trend", response_model=list[ProgramTrendPoint])
+def program_trend(
+    db: DbSession,
+    user: CurrentUser,
+    angkatan: int | None = None,
+    skor_min: Annotated[float | None, Query(ge=0, le=100)] = None,
+    proporsi_min: Annotated[float | None, Query(ge=0, le=1)] = None,
+) -> list[ProgramTrendPoint]:
+    return [ProgramTrendPoint(**p) for p in get_program_trend(db, angkatan, skor_min, proporsi_min)]
+
+
+@router.get("/aggregates/class-sheet", response_model=ClassSheetResp)
+def class_sheet(
+    db: DbSession,
+    user: CurrentUser,
+    course_code: Annotated[str, Query(min_length=1)],
+    semester: str | None = None,
+    class_section: str | None = None,
+) -> ClassSheetResp:
+    result = class_sheet_from_import(db, course_code, semester, class_section)
+    if result is None:
+        raise AppException(404, "No import batch for this course")
+    return ClassSheetResp(**result)
 
 
 @router.get("/aggregates/cpl", response_model=CourseCplSummary)

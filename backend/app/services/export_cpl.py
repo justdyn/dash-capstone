@@ -70,7 +70,7 @@ def _notes(meta: dict) -> list[list]:
         ["mapping_status", meta.get("mapping_status")],
         ["formula_version", FORMULA_VERSION],
         ["generated_at", datetime.now(timezone.utc).isoformat()],
-        ["asumsi", "LKPS Infokom 2022 tidak punya tabel % CPL. Kolom ini draf."],
+        ["asumsi", "LAM INFOKOM 2.0 (2025) tidak punya tabel % ketercapaian CPL. Angka ini bukti evaluasi untuk LED C.2 butir 2.3.B; Tabel 2.B.3 LKPS adalah tabel pemetaan (lihat Peta Pemenuhan CPL). Kolom ini draf."],
     ]
 
 

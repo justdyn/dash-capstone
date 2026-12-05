@@ -25,7 +25,7 @@ export function SearchDialog() {
 
   React.useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (!event.key || event.key.toLowerCase() !== "k") return
+      if (!event.key || !["j", "k"].includes(event.key.toLowerCase())) return
       if (!event.metaKey && !event.ctrlKey) return
       event.preventDefault()
       setOpen(true)
@@ -41,10 +41,12 @@ export function SearchDialog() {
         size="sm"
         className="text-muted-foreground"
         aria-label="Cari"
+        aria-keyshortcuts="Meta+J Control+J"
         onClick={() => setOpen(true)}
       >
         <SearchIcon data-icon="inline-start" />
         <span className="hidden sm:inline">Cari</span>
+        <kbd className="hidden rounded border bg-muted px-1 text-xs sm:inline">⌘J</kbd>
       </Button>
       <CommandDialog
         open={open}

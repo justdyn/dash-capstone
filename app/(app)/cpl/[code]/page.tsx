@@ -1,12 +1,13 @@
-import { Suspense } from "react"
+import { redirect } from "next/navigation"
 
-import { CplDrilldown } from "@/components/dashboard/cpl-drilldown"
-import { Skeleton } from "@/components/ui/skeleton"
-
-export default function CplPage() {
-  return (
-    <Suspense fallback={<Skeleton className="h-40 w-full" />}>
-      <CplDrilldown />
-    </Suspense>
-  )
+export default async function CplRedirect({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ code: string }>
+  searchParams: Promise<Record<string, string | string[] | undefined>>
+}) {
+  const query = new URLSearchParams(Object.entries(await searchParams).flatMap(([k, v]) => [v ?? []].flat().map((x) => [k, x])))
+  query.set("cpl", decodeURIComponent((await params).code))
+  redirect(`/?${query}`)
 }

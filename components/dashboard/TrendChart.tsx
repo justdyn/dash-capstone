@@ -32,7 +32,18 @@ const config = {
   rata: { label: "Rata skor", color: "var(--chart-3)" },
 } satisfies ChartConfig
 
-export function TrendChart({ points, line }: { points: TrendPoint[]; line: number }) {
+export function TrendChart({
+  points,
+  line,
+  markers = [],
+  title = "Tren",
+}: {
+  points: TrendPoint[]
+  line: number
+  /** Follow-up semesters (created → target) drawn as vertical markers. */
+  markers?: { semester: string; label: string }[]
+  title?: string
+}) {
   const [asTable, setAsTable] = useState(false)
   const [showMean, setShowMean] = useState(false)
   const semesters = new Set(points.map((point) => point.semester))
@@ -44,7 +55,7 @@ export function TrendChart({ points, line }: { points: TrendPoint[]; line: numbe
   return (
     <Card>
       <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
-        <CardTitle>Tren</CardTitle>
+        <CardTitle>{title}</CardTitle>
         <div className="flex gap-2">
           <Button type="button" variant="outline" size="sm" onClick={() => setShowMean((value) => !value)}>
             {showMean ? "Tampilkan % capaian" : "Tampilkan rata skor"}
@@ -65,6 +76,7 @@ export function TrendChart({ points, line }: { points: TrendPoint[]; line: numbe
                 <TableHead>Semester</TableHead>
                 <TableHead className="text-right">% capaian</TableHead>
                 <TableHead className="text-right">Rata skor</TableHead>
+                <TableHead>Tindak lanjut</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -73,22 +85,36 @@ export function TrendChart({ points, line }: { points: TrendPoint[]; line: numbe
                   <TableCell>{row.semester}</TableCell>
                   <TableCell className="text-right font-mono">{formatMetric(row.pct)}</TableCell>
                   <TableCell className="text-right font-mono">{formatMetric(row.rata, 2)}</TableCell>
+                  <TableCell className="text-xs">
+                    {markers.filter((m) => m.semester === row.semester).map((m) => m.label).join("; ") || "—"}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
           </Table>
         ) : (
           <ChartContainer config={config} className="aspect-auto h-64 w-full">
-            <LineChart data={rows}>
+            <LineChart accessibilityLayer data={rows}>
               <ChartCartesianGrid vertical={false} />
               <ChartXAxis dataKey="semester" tickLine={false} axisLine={false} />
               <ChartYAxis domain={[0, 100]} tickLine={false} axisLine={false} />
-              <ChartTooltip content={<ChartTooltipContent />} />
+              <ChartTooltip cursor={false} content={<ChartTooltipContent hideIndicator formatter={(value) => Number(value).toLocaleString("id-ID")} />} />
               {showMean ? null : <ChartReferenceLine y={line} stroke="var(--chart-2)" />}
+              {markers
+                .filter((m) => semesters.has(m.semester))
+                .map((m) => (
+                  <ChartReferenceLine
+                    key={`${m.semester}-${m.label}`}
+                    x={m.semester}
+                    stroke="var(--chart-4)"
+                    strokeDasharray="4 4"
+                    label={{ value: m.label, position: "insideTop", className: "fill-muted-foreground text-[10px]" }}
+                  />
+                ))}
               <ChartLine
                 dataKey={showMean ? "rata" : "pct"}
                 stroke="var(--color-pct)"
-                dot={false}
+                dot={false} isAnimationActive={false}
               />
             </LineChart>
           </ChartContainer>

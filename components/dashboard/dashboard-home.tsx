@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { useSearchParams } from "next/navigation"
+import Link from "next/link"
 import { DatabaseIcon } from "lucide-react"
 
 import { AchievementBarChart } from "@/components/dashboard/AchievementBarChart"
@@ -9,12 +9,13 @@ import { CplKpiCard } from "@/components/dashboard/CplKpiCard"
 import { DataBanners } from "@/components/dashboard/DataBanners"
 import { GapTable } from "@/components/dashboard/GapTable"
 import { FollowupPanel } from "@/components/followups/FollowupPanel"
-import { FilterBar } from "@/components/layout/FilterBar"
+import { CreateFollowupButton } from "@/components/followups/followup-sheet"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
   Empty,
+  EmptyContent,
   EmptyDescription,
   EmptyHeader,
   EmptyMedia,
@@ -23,28 +24,26 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 import { useApi } from "@/hooks/use-api"
 import { useFilters } from "@/hooks/use-filters"
+import { useSession } from "@/hooks/use-session"
 import { apiGet } from "@/lib/api"
-import { metricsQuery } from "@/lib/dashboard-format"
-import type { Contributor, FiltersRead, MetricsResp } from "@/lib/types"
+import type { Contributor, FiltersRead, MetricsResp, UnitMetric } from "@/lib/types"
 
-export function DashboardHome() {
-  const params = useSearchParams()
+export function DashboardHome({ course, catalog, metrics, query, cpls }: {
+  course: string
+  catalog: ReturnType<typeof useApi<FiltersRead>>
+  metrics: ReturnType<typeof useApi<MetricsResp>>
+  query: string | null
+  cpls: UnitMetric[]
+}) {
   const { filters, setFilter } = useFilters()
-  const catalog = useApi<FiltersRead>("/api/v1/filters")
-  const query = metricsQuery(filters)
-  const metrics = useApi<MetricsResp>(query ? `/api/v1/aggregates/metrics?${query}` : null)
+  const { user } = useSession()
   const [tops, setTops] = useState<{ key: string; rows: Record<string, string> }>({
     key: "",
     rows: {},
   })
 
-  useEffect(() => {
-    const first = catalog.data?.courses[0]
-    if (!filters.course && first) setFilter("course", first)
-  }, [catalog.data, filters.course, setFilter])
-
-  const cpls = (metrics.data?.units ?? []).filter((unit) => unit.level === "cpl")
-  const belumKey = cpls
+  const belumKey = (metrics.data?.units ?? [])
+    .filter((unit) => unit.level === "cpl")
     .filter((unit) => unit.status === "BELUM")
     .map((unit) => unit.code)
     .join(",")
@@ -74,15 +73,12 @@ export function DashboardHome() {
     return () => ac.abort()
   }, [belumKey, query, topKey])
 
-  const share = params.toString() ? `?${params.toString()}` : ""
   const failed = catalog.error ?? (query ? metrics.error : null)
   const retry = catalog.error ? catalog.retry : metrics.retry
 
   return (
     <div className="flex flex-col gap-4 md:gap-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Dasbor</h1>
       {catalog.loading && !catalog.data ? <Skeleton className="h-16 w-full" /> : null}
-      <FilterBar filters={filters} options={catalog.data} onChange={setFilter} />
       {failed ? (
         <Alert>
           <AlertTitle>Gagal memuat</AlertTitle>
@@ -100,19 +96,26 @@ export function DashboardHome() {
             <EmptyMedia variant="icon">
               <DatabaseIcon />
             </EmptyMedia>
-            <EmptyTitle>Belum ada data. Impor dulu.</EmptyTitle>
+            <EmptyTitle>Belum ada data impor</EmptyTitle>
             <EmptyDescription>Capaian dihitung dari MK yang sudah diimpor saja.</EmptyDescription>
           </EmptyHeader>
+          {user?.role === "admin" && <EmptyContent><Button asChild size="sm"><Link href="/import">Impor nilai</Link></Button></EmptyContent>}
         </Empty>
       ) : null}
       {metrics.loading && !metrics.data ? <Skeleton className="h-40 w-full" /> : null}
       {metrics.data ? (
         <>
-          <DataBanners official={metrics.data.params.is_official} />
+          <DataBanners
+            official={metrics.data.params.is_official}
+            mappingStatus={metrics.data.mapping_status}
+            estimatedCourses={metrics.data.mapping_status === "ESTIMASI" ? [course] : []}
+            courseCount={1}
+            formulaVersion={metrics.data.formula_version}
+          />
           {cpls.length === 0 ? (
             <Empty className="border">
               <EmptyHeader>
-                <EmptyTitle>Belum ada data. Impor dulu.</EmptyTitle>
+                <EmptyTitle>Belum ada data CPL untuk filter ini</EmptyTitle>
               </EmptyHeader>
             </Empty>
           ) : (
@@ -129,7 +132,8 @@ export function DashboardHome() {
                 </CardHeader>
                 <CardContent>
                   <GapTable
-                    query={share}
+                    action={user?.role === "admin" ? (code) => <CreateFollowupButton cpl={code} course={course} semester={filters.semester} /> : undefined}
+                    onOpen={(code) => setFilter("cpl", code)}
                     rows={cpls
                       .filter((unit) => unit.status === "BELUM")
                       .map((unit) => ({
@@ -148,7 +152,7 @@ export function DashboardHome() {
               <CardTitle>Tindak lanjut terbuka</CardTitle>
             </CardHeader>
             <CardContent>
-              <FollowupPanel course={filters.course} openOnly />
+              <FollowupPanel course={course} openOnly />
             </CardContent>
           </Card>
           <p className="text-sm text-muted-foreground">

@@ -7,9 +7,10 @@ export type MainNavItem = {
 
 export const mainNav: MainNavItem[] = [
   { title: "Dasbor", url: "/", group: "Dasbor" },
-  { title: "Daftar", url: "/students", group: "Mahasiswa" },
+  { title: "Mahasiswa", url: "/students", group: "Mahasiswa" },
   { title: "Impor", url: "/import", group: "Data", adminOnly: true },
   { title: "Ekspor", url: "/export", group: "Data" },
+  { title: "Pengguna", url: "/users", group: "Admin", adminOnly: true },
 ]
 
 export function visibleNav(isAdmin: boolean) {

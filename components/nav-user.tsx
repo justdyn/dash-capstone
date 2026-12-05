@@ -1,6 +1,7 @@
 "use client"
 
 import { useRouter } from "next/navigation"
+import { Button } from "@/components/ui/button"
 import {
   Avatar,
   AvatarFallback,
@@ -28,7 +29,7 @@ function initials(name: string, email: string): string {
   return (parts[0]?.[0] ?? "?").toUpperCase() + (parts[1]?.[0] ?? "").toUpperCase()
 }
 
-export function NavUser() {
+export function NavUser({ header = false }: { header?: boolean }) {
   const { isMobile } = useSidebar()
   const { user, signOut } = useSession()
   const router = useRouter()
@@ -38,13 +39,16 @@ export function NavUser() {
   const name = user.full_name?.trim() || user.email
   const fallback = initials(user.full_name ?? "", user.email)
 
-  return (
-    <SidebarMenu>
-      <SidebarMenuItem>
+  const menu = (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <SidebarMenuButton
+            {header ? (
+              <Button variant="ghost" size="icon-sm" aria-label="Menu akun">
+                <Avatar className="size-7"><AvatarFallback>{fallback}</AvatarFallback></Avatar>
+              </Button>
+            ) : <SidebarMenuButton
               size="lg"
+              aria-label="Menu akun"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
               <Avatar className="size-8 rounded-lg">
@@ -55,11 +59,11 @@ export function NavUser() {
                 <span className="truncate text-xs">{user.email}</span>
               </div>
               <ChevronsUpDownIcon className="ml-auto size-4" />
-            </SidebarMenuButton>
+            </SidebarMenuButton>}
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg"
-            side={isMobile ? "bottom" : "right"}
+            side={header ? "bottom" : isMobile ? "top" : "right"}
             align="end"
             sideOffset={4}
           >
@@ -82,11 +86,10 @@ export function NavUser() {
               }}
             >
               <LogOutIcon />
-              Log out
+              Keluar
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-      </SidebarMenuItem>
-    </SidebarMenu>
   )
+  return header ? menu : <SidebarMenu><SidebarMenuItem>{menu}</SidebarMenuItem></SidebarMenu>
 }

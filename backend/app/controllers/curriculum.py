@@ -8,8 +8,10 @@ from app.models.curriculum import (
     CpmkCplLink,
     CourseCpmkLink,
     SubCpmk,
+    Threshold,
 )
 from app.models.simkur import AssessmentComponent, Course
+from app.models.user import User
 
 
 class CurriculumController:
@@ -120,8 +122,9 @@ class CurriculumController:
             linked += 1
         return linked
 
-    def get_course_by_code(self, db: Session, course_code: str) -> Course | None:
-        return db.query(Course).filter(Course.code == course_code).first()
+    def get_course_by_code(self, db: Session, course_code: str, *, for_update: bool = False) -> Course | None:
+        query = db.query(Course).filter(Course.code == course_code)
+        return (query.with_for_update() if for_update else query).first()
 
     def list_course_cpmk_ids(self, db: Session, course_id: UUID) -> list[UUID]:
         rows = (
@@ -155,6 +158,34 @@ class CurriculumController:
         if not cpl_ids:
             return []
         return db.query(Cpl).filter(Cpl.id.in_(cpl_ids)).all()
+
+    def cpl_map_rows(self, db: Session) -> list:
+        """(cpl_code, cpl_title, cpmk_code, cpmk_title, course) for every CPL–CPMK–course link."""
+        return (
+            db.query(Cpl.code, Cpl.title, Cpmk.code, Cpmk.title, Course)
+            .join(CpmkCplLink, CpmkCplLink.cpl_id == Cpl.id)
+            .join(Cpmk, Cpmk.id == CpmkCplLink.cpmk_id)
+            .join(CourseCpmkLink, CourseCpmkLink.cpmk_id == Cpmk.id)
+            .join(Course, Course.id == CourseCpmkLink.course_id)
+            .order_by(Cpl.code, Cpmk.code, Course.code)
+            .all()
+        )
+
+    def list_courses(self, db: Session) -> list[Course]:
+        return db.query(Course).order_by(Course.code).all()
+
+    def get_threshold(self, db: Session, scope: str, cpl_id: UUID | None, *, for_update: bool = False) -> Threshold | None:
+        query = db.query(Threshold).filter(Threshold.scope == scope, Threshold.cpl_id == cpl_id)
+        return (query.with_for_update() if for_update else query).first()
+
+    def list_thresholds(self, db: Session) -> list:
+        return (
+            db.query(Threshold, Cpl.code, User.full_name, User.email)
+            .outerjoin(Cpl, Cpl.id == Threshold.cpl_id)
+            .outerjoin(User, User.id == Threshold.updated_by)
+            .order_by(Threshold.scope.desc(), Cpl.code)
+            .all()
+        )
 
 
 curriculum_controller = CurriculumController()

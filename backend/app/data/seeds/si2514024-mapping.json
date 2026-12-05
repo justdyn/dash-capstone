@@ -1,4 +1,7 @@
 {
+  "_note": "semester_ke/sks DEMO (tebakan dari kode MK), ganti dengan data kurikulum prodi.",
+  "semester_ke": 4,
+  "sks": 3,
   "course_code": "SI2514024",
   "course_name": "Pemrograman Web",
   "cpls": [

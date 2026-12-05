@@ -1,0 +1,137 @@
+{
+  "_note": "DATA DEMO untuk uji multi-template (bimbingan 2026-12-04). Bukan pemetaan resmi prodi; ganti dengan RPS/OBE prodi sebelum dipakai untuk akreditasi. semester_ke/sks DEMO (tebakan dari kode MK), ganti dengan data kurikulum prodi.",
+  "course_code": "SI2515055",
+  "course_name": "Kapita Selekta",
+  "semester_ke": 5,
+  "sks": 2,
+  "cpls": [
+    {
+      "code": "CPL-08",
+      "title": "Mampu merancang solusi berbasis teknologi informasi"
+    },
+    {
+      "code": "CPL-10",
+      "title": "Mampu berkomunikasi dan bekerja dalam tim"
+    }
+  ],
+  "cpmks": [
+    {
+      "code": "CPMK-KS-01",
+      "title": "[DEMO] Merancang, membangun, dan mengevaluasi produk berbasis AI",
+      "cpl_contributions": [
+        {
+          "cpl_code": "CPL-08",
+          "weight": 1.0
+        }
+      ]
+    },
+    {
+      "code": "CPMK-KS-02",
+      "title": "[DEMO] Berdiskusi kritis, merefleksikan, dan bekerja profesional",
+      "cpl_contributions": [
+        {
+          "cpl_code": "CPL-10",
+          "weight": 1.0
+        }
+      ]
+    }
+  ],
+  "sub_cpmks": [
+    {
+      "code": "SUB-KS-01",
+      "cpmk_code": "CPMK-KS-01",
+      "title": "Tugas 1 Laporan Pengamatan Perilaku Model",
+      "simkur_code": "27402"
+    },
+    {
+      "code": "SUB-KS-02",
+      "cpmk_code": "CPMK-KS-01",
+      "title": "Kuis 1 Materi Minggu 1-2",
+      "simkur_code": "27430"
+    },
+    {
+      "code": "SUB-KS-03",
+      "cpmk_code": "CPMK-KS-02",
+      "title": "Catatan Proses Mingguan",
+      "simkur_code": "27431"
+    },
+    {
+      "code": "SUB-KS-04",
+      "cpmk_code": "CPMK-KS-02",
+      "title": "Keaktifan Forum",
+      "simkur_code": "27432"
+    },
+    {
+      "code": "SUB-KS-05",
+      "cpmk_code": "CPMK-KS-01",
+      "title": "Tugas 2 Luaran Blok B Prototipe Terstruktur",
+      "simkur_code": "27443"
+    },
+    {
+      "code": "SUB-KS-06",
+      "cpmk_code": "CPMK-KS-01",
+      "title": "Kuis 2 Materi Minggu 4-5",
+      "simkur_code": "27444"
+    },
+    {
+      "code": "SUB-KS-07",
+      "cpmk_code": "CPMK-KS-01",
+      "title": "UTS Presentasi Rancangan",
+      "simkur_code": "27524"
+    },
+    {
+      "code": "SUB-KS-08",
+      "cpmk_code": "CPMK-KS-01",
+      "title": "Tugas 3 Luaran Blok C Produk Berbasis Dokumen",
+      "simkur_code": "27525"
+    },
+    {
+      "code": "SUB-KS-09",
+      "cpmk_code": "CPMK-KS-02",
+      "title": "Tugas 4 Peer Review UTS",
+      "simkur_code": "27526"
+    },
+    {
+      "code": "SUB-KS-10",
+      "cpmk_code": "CPMK-KS-01",
+      "title": "Proyek Agen dan Guardrails",
+      "simkur_code": "27528"
+    },
+    {
+      "code": "SUB-KS-11",
+      "cpmk_code": "CPMK-KS-02",
+      "title": "Diskusi Kritis dan Kritik Arsitektur",
+      "simkur_code": "27530"
+    },
+    {
+      "code": "SUB-KS-12",
+      "cpmk_code": "CPMK-KS-01",
+      "title": "Proyek Laporan Evaluasi",
+      "simkur_code": "27532"
+    },
+    {
+      "code": "SUB-KS-13",
+      "cpmk_code": "CPMK-KS-01",
+      "title": "Produk Akhir dan Portofolio",
+      "simkur_code": "27533"
+    },
+    {
+      "code": "SUB-KS-14",
+      "cpmk_code": "CPMK-KS-01",
+      "title": "Proyek Kajian Risiko",
+      "simkur_code": "27535"
+    },
+    {
+      "code": "SUB-KS-15",
+      "cpmk_code": "CPMK-KS-01",
+      "title": "UAS Demonstrasi dan Pertanggungjawaban",
+      "simkur_code": "27537"
+    },
+    {
+      "code": "SUB-KS-16",
+      "cpmk_code": "CPMK-KS-02",
+      "title": "Refleksi Akhir",
+      "simkur_code": "27538"
+    }
+  ]
+}

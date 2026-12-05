@@ -23,6 +23,7 @@ import {
   DatabaseIcon,
   FileOutputIcon,
   LayoutDashboardIcon,
+  UserCogIcon,
   UsersIcon,
 } from "lucide-react"
 
@@ -31,6 +32,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   "/students": UsersIcon,
   "/import": DatabaseIcon,
   "/export": FileOutputIcon,
+  "/users": UserCogIcon,
 }
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {

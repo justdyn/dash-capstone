@@ -202,7 +202,7 @@ export function DataTable<TData extends RowData>({
     <Card>
       {toolbar ? (
         <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
             {toolbar({ setPageIndex: (index) => table.setPageIndex(index) })}
           </div>
         </CardHeader>
@@ -240,7 +240,7 @@ export function DataTable<TData extends RowData>({
                   ))}
                 </TableRow>
               ))
-            ) : (
+            ) : emptyLabel ? (
               <TableRow>
                 <TableCell
                   colSpan={table.getAllLeafColumns().length}
@@ -249,7 +249,7 @@ export function DataTable<TData extends RowData>({
                   {emptyLabel}
                 </TableCell>
               </TableRow>
-            )}
+            ) : null}
           </TableBody>
         </Table>
         <div className="flex flex-col gap-3 px-4 sm:flex-row sm:items-center sm:justify-between">

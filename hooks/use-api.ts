@@ -4,39 +4,33 @@ import { useCallback, useEffect, useState } from "react"
 
 import { apiGet } from "@/lib/api"
 
-type Slot<T> = { path: string; data: T | null; error: string | null; loading: boolean }
+type Slot<T> = { path: string; revision: number; tick: number; data: T | null; error: string | null }
 
-export function useApi<T>(path: string | null) {
+export function useApi<T>(path: string | null, revision = 0) {
   const [tick, setTick] = useState(0)
-  const [slot, setSlot] = useState<Slot<T>>({
-    path: "",
-    data: null,
-    error: null,
-    loading: path != null,
-  })
+  const [slot, setSlot] = useState<Slot<T> | null>(null)
   const retry = useCallback(() => setTick((value) => value + 1), [])
 
   useEffect(() => {
     if (!path) return
-    const ac = new AbortController()
-    setTimeout(() => setSlot({ path, data: null, error: null, loading: true }), 0)
-    apiGet<T>(path, ac.signal)
-      .then((body) => {
-        if (!ac.signal.aborted) setSlot({ path, data: body, error: null, loading: false })
+    const request = new AbortController()
+    apiGet<T>(path, request.signal)
+      .then((data) => {
+        if (!request.signal.aborted) setSlot({ path, revision, tick, data, error: null })
       })
-      .catch((err: unknown) => {
-        if (ac.signal.aborted) return
+      .catch((error: unknown) => {
+        if (request.signal.aborted) return
         setSlot({
-          path,
-          data: null,
-          error: err instanceof Error ? err.message : "Request failed",
-          loading: false,
+          path, revision, tick, data: null,
+          error: error instanceof Error ? error.message : "Request failed",
         })
       })
-    return () => ac.abort()
-  }, [path, tick])
+    return () => request.abort()
+  }, [path, revision, tick])
 
   if (!path) return { data: null, error: null, loading: false, retry }
-  if (slot.path !== path) return { data: null, error: null, loading: true, retry }
-  return { data: slot.data, error: slot.error, loading: slot.loading, retry }
+  if (slot?.path !== path || slot.revision !== revision || slot.tick !== tick) {
+    return { data: null, error: null, loading: true, retry }
+  }
+  return { data: slot.data, error: slot.error, loading: false, retry }
 }

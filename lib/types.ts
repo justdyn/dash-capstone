@@ -1,4 +1,4 @@
-export type UserRole = "admin" | "viewer"
+export type UserRole = "admin" | "dosen" | "viewer"
 
 export type User = {
   id: string
@@ -37,6 +37,42 @@ export type ImportErrorItem = {
   row: number | null
   column: string | null
   message: string
+}
+
+export type ImportCategoryPreview = {
+  name: string
+  percent: number
+  components: string[]
+}
+
+export type ImportPreview = {
+  course_code: string | null
+  course_name: string | null
+  class_section: string | null
+  student_count: number
+  weight_sum: number | null
+  components: ImportComponentPreview[]
+  warnings: ImportErrorItem[]
+  categories: ImportCategoryPreview[]
+}
+
+export type UnmappedComponent = {
+  simkur_code: string
+  label: string | null
+  weight: number
+}
+
+export type StudentUpsertSummary = {
+  created: number
+  updated: number
+  unchanged: number
+  angkatan_changed: number
+}
+
+export type ImportResult = ImportBatch & {
+  unmapped_components: UnmappedComponent[]
+  mapped_weight_pct: number
+  students?: StudentUpsertSummary
 }
 
 export type Cpl = {
@@ -82,6 +118,9 @@ export type ThresholdRow = {
   proporsi_min: number
   is_official: boolean
   note: string | null
+  updated_by: string | null
+  updated_by_name: string | null
+  updated_at: string
 }
 
 export type MappingSeedResult = {
@@ -261,6 +300,8 @@ export type SensitivityResp = {
 }
 
 export type FiltersRead = {
+  latest_course?: string | null
+  latest_semester_key?: number
   semesters: string[]
   classes: string[]
   angkatan: number[]
@@ -300,3 +341,92 @@ export type StudentListItem = {
 export type StudentListResp = {
   students: StudentListItem[]
 }
+
+export type ClassSheet = {
+  meta: {
+    nama_mk: string | null
+    kode_mk: string | null
+    kelas: string | null
+    semester: string | null
+    batch_id: string | null
+    imported_at: string | null
+    mapping_status: string | null
+  }
+  components: { id: string; week: string; label: string; weight: number | null; class_mean: number | null }[]
+  kpis: {
+    n: number
+    weighted_mean: number | null
+    weighted_median: number | null
+    components_below_70: number
+    component_count: number
+    low_score_students: number
+  }
+  students: { nim: string; name: string; components: (number | null)[]; total: number | null }[]
+}
+
+export type ProgramContributor = {
+    course_code: string
+    course_name: string | null
+    sks: number | null
+    semester_ke: number | null
+    mapping_status: string
+    n: number
+    pct_capai: number | null
+    status: string
+}
+
+export type ProgramCpl = Omit<UnitMetric, "level" | "title"> & {
+  title: string | null
+  weighting: "sks" | "equal" | string
+  contributors: ProgramContributor[]
+}
+
+export type ProgramTrendPoint = TrendPoint & { contributors: ProgramContributor[] }
+
+export type ProgramResp = {
+  formula_version: string
+  params: MetricParams
+  n_students: number
+  filters: { semester: string | null; angkatan: number | null }
+  cpls: ProgramCpl[]
+  excluded_courses: { course_code: string; course_name: string | null; reason: string }[]
+  warnings: string[]
+}
+
+export type CourseMeta = {
+  code: string
+  name: string | null
+  semester_ke: number | null
+  sks: number | null
+  mapping_status: string
+}
+
+export type CplMapResp = {
+  headers: string[]
+  rows: {
+    cpl_code: string
+    cpl_title: string | null
+    cpmk_code: string
+    cpmk_title: string | null
+    semesters: Record<string, string[]>
+    unassigned: string[]
+    estimasi: boolean
+  }[]
+  courses: CourseMeta[]
+  note: string
+}
+
+export type UserAdminCreate = {
+  email: string
+  full_name: string
+  password: string
+  role: UserRole
+}
+
+export type UserUpdate = Partial<{
+  email: string
+  full_name: string
+  role: UserRole
+  is_active: boolean
+  password: string
+}>

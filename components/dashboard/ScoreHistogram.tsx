@@ -54,12 +54,12 @@ export function ScoreHistogram({ data }: { data: DistributionResp }) {
         </Table>
       ) : (
         <ChartContainer config={config} className="aspect-auto h-56 w-full">
-          <BarChart data={rows}>
+          <BarChart accessibilityLayer data={rows}>
             <ChartCartesianGrid vertical={false} />
             <ChartXAxis dataKey="label" tickLine={false} axisLine={false} />
             <ChartYAxis allowDecimals={false} tickLine={false} axisLine={false} />
-            <ChartTooltip content={<ChartTooltipContent />} />
-            <ChartBar dataKey="count" fill="var(--color-count)" radius={4} />
+            <ChartTooltip cursor={false} content={<ChartTooltipContent hideIndicator formatter={(value) => Number(value).toLocaleString("id-ID")} />} />
+            <ChartBar dataKey="count" fill="var(--color-count)" radius={4} isAnimationActive={false} />
           </BarChart>
         </ChartContainer>
       )}
