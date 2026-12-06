@@ -13,6 +13,12 @@ class FiltersRead(BaseModel):
     latest_semester_key: int = 0
 
 
+class ImportedCourseRead(BaseModel):
+    code: str
+    name: str | None
+    semesters: list[str]
+
+
 class ThresholdRead(BaseModel):
     id: uuid.UUID
     scope: str

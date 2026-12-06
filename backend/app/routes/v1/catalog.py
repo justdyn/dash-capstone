@@ -2,8 +2,8 @@ from fastapi import APIRouter
 
 from app.exceptions import AppException
 from app.routes.deps import CurrentUser, DbSession
-from app.schemas.catalog import FiltersRead, ThresholdRead, ThresholdUpsert
-from app.services.catalog import list_filters, list_thresholds, upsert_threshold
+from app.schemas.catalog import FiltersRead, ImportedCourseRead, ThresholdRead, ThresholdUpsert
+from app.services.catalog import list_filters, list_imported_courses, list_thresholds, upsert_threshold
 
 router = APIRouter(tags=["catalog"])
 
@@ -16,6 +16,11 @@ def _require_admin(user: CurrentUser) -> None:
 @router.get("/filters", response_model=FiltersRead)
 def get_filters(db: DbSession, user: CurrentUser) -> FiltersRead:
     return FiltersRead(**list_filters(db))
+
+
+@router.get("/courses", response_model=list[ImportedCourseRead])
+def get_courses(db: DbSession, user: CurrentUser) -> list[ImportedCourseRead]:
+    return list_imported_courses(db)
 
 
 @router.get("/thresholds", response_model=list[ThresholdRead])

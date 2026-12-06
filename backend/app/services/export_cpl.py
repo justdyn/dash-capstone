@@ -24,7 +24,7 @@ HEADERS = [
     "proporsi_min",
     "Status",
 ]
-REFUSAL = "Export refused: no rows in this scope"
+REFUSAL = "Tidak ada data CPL terukur untuk cakupan yang dipilih."
 
 
 def _rows(db: Session, course_code: str, semesters: list[str], cpl_codes: list[str]) -> tuple[list[list], dict]:
@@ -32,17 +32,24 @@ def _rows(db: Session, course_code: str, semesters: list[str], cpl_codes: list[s
     table = []
     params = None
     mapping_status = None
+    measured: set[str] = set()
     for semester in scopes:
-        body = get_metrics(db, course_code, semester=semester)
+        try:
+            body = get_metrics(db, course_code, semester=semester)
+        except AppException as exc:
+            if exc.status_code != 404:
+                raise
+            raise AppException(404, "Mata kuliah tidak ditemukan.") from exc
         params = body["params"]
         mapping_status = body["mapping_status"]
         label = semester or "terbaru"
         for unit in body["units"]:
             if unit["level"] != "cpl":
                 continue
-            if cpl_codes and unit["code"] not in cpl_codes:
-                continue
             if unit["n"] == 0:
+                continue
+            measured.add(unit["code"])
+            if cpl_codes and unit["code"] not in cpl_codes:
                 continue
             table.append(
                 [
@@ -58,6 +65,9 @@ def _rows(db: Session, course_code: str, semesters: list[str], cpl_codes: list[s
                     unit["status"],
                 ]
             )
+    unknown = sorted(set(cpl_codes) - measured)
+    if unknown:
+        raise AppException(422, "Kode CPL tidak terukur pada mata kuliah ini: " + ", ".join(unknown))
     return table, {"params": params, "mapping_status": mapping_status}
 
 

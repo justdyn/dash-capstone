@@ -7,8 +7,16 @@ from sqlalchemy.pool import StaticPool
 from app.core.database import Base, get_db
 from app.main import app
 from app.models import curriculum, simkur, user  # noqa: F401
+from app.services import curriculum_seed
+from tests.fixture_paths import CI_FIXTURES
 
 SQLALCHEMY_DATABASE_URL = "sqlite://"
+
+
+@pytest.fixture(autouse=True)
+def _synthetic_samples(monkeypatch):
+    # .docs/ is gitignored, so CI seeds from the tracked synthetic copies.
+    monkeypatch.setattr(curriculum_seed, "SAMPLES", CI_FIXTURES)
 
 
 @pytest.fixture()

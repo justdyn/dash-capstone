@@ -6,9 +6,20 @@ from fastapi import status
 from sqlalchemy.orm import Session
 
 from app.controllers.curriculum import curriculum_controller
+from app.controllers.simkur import simkur_controller
 from app.exceptions import AppException
 from app.models.curriculum import Threshold
 from app.models.simkur import AssessmentScore, ImportBatch, Student
+from app.schemas.catalog import ImportedCourseRead
+
+
+def list_imported_courses(db: Session) -> list[ImportedCourseRead]:
+    courses: dict[str, ImportedCourseRead] = {}
+    for code, name, semester in simkur_controller.imported_course_terms(db):
+        if code not in courses:
+            courses[code] = ImportedCourseRead(code=code, name=name, semesters=[])
+        courses[code].semesters.append(semester)
+    return list(courses.values())
 
 
 def list_filters(db: Session) -> dict:

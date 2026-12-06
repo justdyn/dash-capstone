@@ -1,3 +1,4 @@
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.models.simkur import (
@@ -105,6 +106,16 @@ class SimkurController:
         if semester:
             query = query.filter(ImportBatch.semester == semester)
         return sorted({row[0] for row in query.distinct().all()})
+
+    def imported_course_terms(self, db: Session) -> list[tuple[str, str | None, str]]:
+        return (
+            db.query(Course.code, Course.name, ImportBatch.semester)
+            .join(ImportBatch, ImportBatch.course_code == Course.code)
+            .filter(ImportBatch.status == "success")
+            .group_by(Course.code, Course.name, ImportBatch.semester)
+            .order_by(Course.code, func.min(ImportBatch.semester_key), ImportBatch.semester)
+            .all()
+        )
 
     def imported_semesters(self, db: Session) -> list[tuple[str, int]]:
         rows = db.query(ImportBatch.semester, ImportBatch.semester_key).filter(ImportBatch.status == "success").distinct().all()
