@@ -22,7 +22,7 @@ from app.models.base import UUIDMixin
 class Course(Base, UUIDMixin):
     __tablename__ = "courses"
 
-    code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(64), nullable=False)
     name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     mapping_status: Mapped[str] = mapped_column(
         String(16), nullable=False, default="ESTIMASI", server_default="ESTIMASI"
@@ -32,6 +32,7 @@ class Course(Base, UUIDMixin):
     sks: Mapped[int | None] = mapped_column(nullable=True)
 
     __table_args__ = (
+        UniqueConstraint("code", name="uq_courses_code"),
         CheckConstraint("mapping_status IN ('ESTIMASI', 'RESMI')", name="ck_courses_mapping_status"),
         CheckConstraint("semester_ke BETWEEN 1 AND 8", name="ck_courses_semester_ke"),
         CheckConstraint("sks BETWEEN 1 AND 24", name="ck_courses_sks"),
@@ -41,9 +42,11 @@ class Course(Base, UUIDMixin):
 class Student(Base, UUIDMixin):
     __tablename__ = "students"
 
-    nim: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
+    nim: Mapped[str] = mapped_column(String(32), nullable=False)
     name: Mapped[str | None] = mapped_column(String(255), nullable=True)
     angkatan: Mapped[int | None] = mapped_column(nullable=True)
+
+    __table_args__ = (UniqueConstraint("nim", name="uq_students_nim"),)
 
 
 class AssessmentComponent(Base, UUIDMixin):

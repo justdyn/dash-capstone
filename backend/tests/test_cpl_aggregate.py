@@ -1,6 +1,5 @@
 import io
 import json
-import pathlib
 
 from app.controllers.user import user_controller
 from app.models.simkur import Student
@@ -15,8 +14,8 @@ from app.services.cpl_aggregate import (
     level2_cpmk,
     level3_cpl,
 )
+from tests.fixture_paths import GOLDEN_XLSX
 
-GOLDEN_XLSX = pathlib.Path(__file__).resolve().parents[2] / ".docs" / "dummy-data.xlsx"
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
@@ -74,7 +73,7 @@ def test_formula_v2_worked_example():
 
 
 def test_derive_angkatan_known_sample():
-    # Known sample from test_simkur_import.py: "10241001" → 2024
+    # The NIM's third and fourth digits encode the entry year.
     assert derive_angkatan("10241001") == 2024
 
 
@@ -100,7 +99,7 @@ def test_derive_angkatan_invalid_cases():
 def test_course_cpl_summary_angkatan_filter(client, db_session):
     """
     Test that angkatan filter works: keeps matching angkatan, excludes non-matching.
-    Golden data has only 2024 students (NIM 1024xxxx), so 2024 filter = no change,
+    Golden data has only 2024 students, so 2024 filter = no change,
     2022 filter = zero results.
     """
     _make_admin(db_session, "angk-admin@example.com")
@@ -137,7 +136,7 @@ def test_angkatan_filter_uses_stored_entry_year(client, db_session):
     headers = _login(client, "stored-angk@example.com")
     _import_and_seed(client, headers, db_session)
 
-    student = db_session.query(Student).filter(Student.nim.like("1024%")).first()
+    student = db_session.query(Student).filter_by(nim="99240001").one()
     assert student is not None
     assert student.angkatan == 2024
     student.angkatan = 2019
@@ -247,7 +246,7 @@ def test_portfolio_shows_imported_scores_without_cpmk(client, db_session):
     _make_admin(db_session, "scores-port@example.com")
     headers = _login(client, "scores-port@example.com")
     course = Course(code="SI251001", name="TEST")
-    student = Student(nim="10241001", name="Aan Mardiah", angkatan=2024)
+    student = Student(nim="99240001", name="Synthetic Student", angkatan=2024)
     db_session.add_all([course, student])
     db_session.flush()
     component = AssessmentComponent(
@@ -275,7 +274,7 @@ def test_portfolio_shows_imported_scores_without_cpmk(client, db_session):
     )
     db_session.commit()
 
-    r = client.get("/api/v1/aggregates/students/10241001/portfolio", headers=headers)
+    r = client.get("/api/v1/aggregates/students/99240001/portfolio", headers=headers)
     assert r.status_code == 200, r.text
     course_body = r.json()["courses"][0]
     assert course_body["course_code"] == "SI251001"
@@ -286,14 +285,14 @@ def test_portfolio_shows_imported_scores_without_cpmk(client, db_session):
 def test_portfolio_existing_student_without_courses(client, db_session):
     _make_admin(db_session, "empty-port@example.com")
     headers = _login(client, "empty-port@example.com")
-    db_session.add(Student(nim="10241001", name="Aan Mardiah", angkatan=2024))
+    db_session.add(Student(nim="99240001", name="Synthetic Student", angkatan=2024))
     db_session.commit()
 
-    r = client.get("/api/v1/aggregates/students/10241001/portfolio", headers=headers)
+    r = client.get("/api/v1/aggregates/students/99240001/portfolio", headers=headers)
     assert r.status_code == 200, r.text
     body = r.json()
-    assert body["nim"] == "10241001"
-    assert body["name"] == "Aan Mardiah"
+    assert body["nim"] == "99240001"
+    assert body["name"] == "Synthetic Student"
     assert body["angkatan"] == 2024
     assert body["courses"] == []
 

@@ -8,7 +8,7 @@ from app.services.curriculum_seed import apply_mapping_seed
 from app.services.simkur_import import suggested_weights
 from tests.test_cpl_metrics_api import _login, _make_user
 
-GOLDEN_XLSX = pathlib.Path(__file__).resolve().parents[2] / ".docs" / "dummy-data.xlsx"
+from tests.fixture_paths import GOLDEN_XLSX
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 

@@ -1,12 +1,11 @@
 import io
 import json
-import pathlib
 
 from app.controllers.user import user_controller
 from app.schemas.user import UserCreate
 from app.services.export_cpl import DRAFT
 
-GOLDEN = pathlib.Path(__file__).resolve().parents[2] / ".docs" / "dummy-data.xlsx"
+from tests.fixture_paths import GOLDEN_XLSX
 XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
@@ -20,7 +19,7 @@ def _import(client, headers, db_session) -> None:
     from app.services.curriculum_seed import apply_mapping_seed
     from app.services.simkur_import import suggested_weights
 
-    raw = GOLDEN.read_bytes()
+    raw = GOLDEN_XLSX.read_bytes()
     response = client.post(
         "/api/v1/imports/simkur",
         headers=headers,

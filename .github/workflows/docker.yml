@@ -1,0 +1,49 @@
+name: Docker build and smoke test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  compose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      COMPOSE_PROJECT_NAME: dash-capstone-ci
+      SECRET_KEY: disposable-ci-only-secret-key-00000
+      APP_PORT: '8080'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          tags: dash-capstone-ci-backend:local
+          load: true
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,scope=backend,mode=max
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          tags: dash-capstone-ci-frontend:latest
+          load: true
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,scope=frontend,mode=max
+      - name: Start and scale
+        run: |
+          docker compose config -q
+          docker compose up -d --no-build
+          docker compose up -d --no-build --no-recreate --scale frontend=2
+          test "$(docker compose ps --status running -q frontend | wc -l)" -eq 2
+      - name: Check gateway, backend, and schema
+        run: |
+          test "$(curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 2 --max-time 5 --output /dev/null --write-out '%{http_code}' http://localhost:8080/)" = 200
+          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' http://localhost:8080/api/v1/users/me)" = 401
+          docker compose exec -T backend python -c "from urllib.request import urlopen; print(urlopen('http://127.0.0.1:8000/health', timeout=5).read().decode())"
+          head=$(docker compose exec -T backend alembic heads | cut -d ' ' -f1)
+          revision=$(docker compose exec -T db psql -XAt -v ON_ERROR_STOP=1 -U postgres -d dash_capstone -c 'SELECT version_num FROM alembic_version')
+          test -n "$revision" && test "$revision" = "$head"
+      - if: failure()
+        run: docker compose logs --no-color
+      - if: always()
+        run: docker compose down -v

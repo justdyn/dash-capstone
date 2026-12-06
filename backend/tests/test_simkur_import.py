@@ -1,6 +1,5 @@
 import io
 import json
-import pathlib
 import uuid
 
 from app.controllers.user import user_controller
@@ -12,8 +11,8 @@ from app.models.simkur import (
     Student,
 )
 from app.schemas.user import UserCreate
+from tests.fixture_paths import GOLDEN_XLSX
 
-GOLDEN_XLSX = pathlib.Path(__file__).resolve().parents[2] / ".docs" / "dummy-data.xlsx"
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 
@@ -70,19 +69,13 @@ def _upload(
 
 
 def test_numeric_nim_and_component_id_stay_integer_text():
-    """Excel stores NIM and Sim Kur ids as numbers. The header value is 10241001, not 10241001.0."""
-    sample = (
-        pathlib.Path(__file__).resolve().parents[2]
-        / ".docs"
-        / "data-samples"
-        / "nilai_kelas__Test.xlsx"
-    )
+    """Excel stores the NIM and component ID as numbers."""
     from app.services.simkur_import import parse_simkur_workbook
 
-    parsed = parse_simkur_workbook(sample.read_bytes())
+    parsed = parse_simkur_workbook(GOLDEN_XLSX.read_bytes())
     assert parsed["errors"] == []
-    assert parsed["rows"][0]["nim"] == "10241001"
-    assert parsed["rows"][0]["name"] == "Aan Mardiah"
+    assert parsed["rows"][0]["nim"] == "99240001"
+    assert parsed["rows"][0]["name"] == "Synthetic student 1"
     assert parsed["components"][0]["simkur_code"] == "24828"
 
 
@@ -128,12 +121,12 @@ def test_golden_import(client, db_session):
     assert body["class_section"] == "A"
     assert body["status"] == "success"
 
-    # Spot-check: NIM 10241001 + component 24828 → 75
+    # The first synthetic student has 75 on component 24828.
     score = (
         db_session.query(AssessmentScore)
         .join(Student, AssessmentScore.student_id == Student.id)
         .join(AssessmentComponent, AssessmentScore.component_id == AssessmentComponent.id)
-        .filter(Student.nim == "10241001", AssessmentComponent.simkur_code == "24828")
+        .filter(Student.nim == "99240001", AssessmentComponent.simkur_code == "24828")
         .first()
     )
     assert score is not None

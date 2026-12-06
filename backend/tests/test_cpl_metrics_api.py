@@ -11,9 +11,9 @@ from sqlalchemy import event
 
 from app.controllers.user import user_controller
 from app.schemas.user import UserCreate
+from tests.fixture_paths import CI_FIXTURES
 
-REPO = Path(__file__).resolve().parents[2]
-SAMPLES = REPO / ".docs" / "data-samples"
+SAMPLES = CI_FIXTURES
 WORKBOOKS = SAMPLES / "nilai_kelas_SI2514024_dummy_8file"
 NILAI = SAMPLES / "dummy_nilai_long.csv"
 XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

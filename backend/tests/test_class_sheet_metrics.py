@@ -1,14 +1,11 @@
 """Class-sheet fixture checks. Expected numbers are the PRD, not a replay of the formula."""
 
-from pathlib import Path
-
 from app.services.class_sheet_metrics import build
-
-XLSX = Path(__file__).resolve().parents[2] / ".docs" / "data-samples" / "nilai_kelas__test2.xlsx"
+from tests.fixture_paths import CI_FIXTURES
 
 
 def test_sample_workbook_matches_prd_literals():
-    data = build(XLSX)
+    data = build(CI_FIXTURES / "class-sheet.xlsx")
     kpis = data["kpis"]
     assert kpis["n"] == 38
     assert kpis["letters"] == {"A": 15, "AB": 20, "B": 2, "BC": 1}

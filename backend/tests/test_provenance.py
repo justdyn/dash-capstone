@@ -68,6 +68,30 @@ def test_duplicate_success_batches_abort_unique_index(tmp_path):
         command.upgrade(cfg, "head")
 
 
+def test_unique_codes_migration_leaves_duplicate_rows_untouched(tmp_path):
+    url = f"sqlite:///{tmp_path / 'duplicate-codes.db'}"
+    cfg = Config(str(pathlib.Path(__file__).resolve().parents[1] / "alembic.ini"))
+    cfg.set_main_option("sqlalchemy.url", url)
+    command.upgrade(cfg, "011_threshold_zero")
+
+    # Simulate a development database where the legacy constraint is missing.
+    engine = create_engine(url)
+    with engine.begin() as connection:
+        connection.exec_driver_sql("DROP TABLE cpls")
+        connection.exec_driver_sql("CREATE TABLE cpls (code VARCHAR(32) NOT NULL)")
+        connection.exec_driver_sql("INSERT INTO cpls (code) VALUES ('CPL-DUP'), ('CPL-DUP')")
+
+    with pytest.raises(RuntimeError, match=r"UNIQUE\(cpls\.code\).*CPL-DUP"):
+        command.upgrade(cfg, "head")
+
+    with engine.connect() as connection:
+        assert connection.exec_driver_sql("SELECT count(*) FROM cpls").scalar_one() == 2
+        assert connection.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() == (
+            "011_threshold_zero"
+        )
+    engine.dispose()
+
+
 def test_null_class_and_global_threshold_stay_unique(tmp_path):
     db_path = tmp_path / "uniq.db"
     url = f"sqlite:///{db_path}"

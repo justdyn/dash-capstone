@@ -11,15 +11,19 @@ from app.models.base import UUIDMixin
 class Cpl(Base, UUIDMixin):
     __tablename__ = "cpls"
 
-    code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(32), nullable=False)
     title: Mapped[str] = mapped_column(String(512), nullable=False)
+
+    __table_args__ = (UniqueConstraint("code", name="uq_cpls_code"),)
 
 
 class Cpmk(Base, UUIDMixin):
     __tablename__ = "cpmks"
 
-    code: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    code: Mapped[str] = mapped_column(String(64), nullable=False)
     title: Mapped[str] = mapped_column(String(512), nullable=False)
+
+    __table_args__ = (UniqueConstraint("code", name="uq_cpmks_code"),)
 
 
 class CpmkCplLink(Base, UUIDMixin):
