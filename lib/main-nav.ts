@@ -9,6 +9,7 @@ export const mainNav: MainNavItem[] = [
   { title: "Dasbor", url: "/", group: "Dasbor" },
   { title: "Mahasiswa", url: "/students", group: "Mahasiswa" },
   { title: "Impor", url: "/import", group: "Data", adminOnly: true },
+  { title: "Pemetaan", url: "/mapping", group: "Data", adminOnly: true },
   { title: "Ekspor", url: "/export", group: "Data" },
   { title: "Pengguna", url: "/users", group: "Admin", adminOnly: true },
 ]

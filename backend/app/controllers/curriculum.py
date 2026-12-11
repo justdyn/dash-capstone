@@ -15,6 +15,16 @@ from app.models.user import User
 
 
 class CurriculumController:
+    def replace_course_mapping(self, db: Session, course_id: UUID) -> None:
+        db.query(AssessmentComponent).filter(AssessmentComponent.course_id == course_id).update({AssessmentComponent.sub_cpmk_id: None})
+        cpmk_ids = self.list_course_cpmk_ids(db, course_id)
+        db.query(CourseCpmkLink).filter(CourseCpmkLink.course_id == course_id).delete(synchronize_session=False)
+        for cpmk_id in cpmk_ids:
+            if db.query(CourseCpmkLink).filter(CourseCpmkLink.cpmk_id == cpmk_id).first() is None:
+                db.query(SubCpmk).filter(SubCpmk.cpmk_id == cpmk_id).delete(synchronize_session=False)
+                db.query(CpmkCplLink).filter(CpmkCplLink.cpmk_id == cpmk_id).delete(synchronize_session=False)
+                db.query(Cpmk).filter(Cpmk.id == cpmk_id).delete(synchronize_session=False)
+
     def list_cpls(self, db: Session) -> list[Cpl]:
         return db.query(Cpl).order_by(Cpl.code).all()
 

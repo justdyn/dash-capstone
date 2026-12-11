@@ -86,9 +86,11 @@ def _mapping_state(db: Session, course: Course) -> tuple:
     )
 
 
-def apply_mapping_seed(db: Session, seed_path: Path | None = None, variant: str | None = None) -> dict:
+def apply_mapping_seed(db: Session, seed_path: Path | None = None, variant: str | None = None, payload: dict | None = None) -> dict:
     """Idempotent upsert of CPL/CPMK/sub-CPMK + link assessment components by simkur_code."""
-    if variant in (None, "", "default"):
+    if payload is not None:
+        payload = payload
+    elif variant in (None, "", "default"):
         payload = _load_seed(seed_path or DEFAULT_SEED)
     elif variant == "estimasi":
         payload = payload_from_mapping_csv(SAMPLES / "estimated_mapping_pemrograman_web.csv")

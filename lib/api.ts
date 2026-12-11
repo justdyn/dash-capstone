@@ -311,3 +311,25 @@ export async function downloadBlob(path: string, body?: unknown): Promise<void> 
   link.remove()
   URL.revokeObjectURL(url)
 }
+
+export type MappingPreview = { course_code: string; counts: { cpl: number; cpl_new: number; cpl_updated: number; cpmk: number; sub_cpmk: number; components: number }; cpls: { code: string; title: string; ambang?: number | null; status: "Baru" | "Diperbarui" }[]; links: { component_id: string; sub_cpmk_code: string; cpmk_code: string; cpl_codes: string[] }[]; warnings: string[]; errors: string[]; cpl_new?: number; cpl_updated?: number; cpmk_count?: number; sub_cpmk_count?: number; components_linked?: number }
+
+export async function mappingRequest(path: string, file?: File): Promise<MappingPreview> {
+  const token = getToken()
+  if (!token) throw new Error("Not authenticated")
+  const form = new FormData()
+  if (file) form.set("file", file)
+  const res = await fetch(`${getApiBaseUrl()}/api/v1/curriculum/mapping${path}`, { method: file ? "POST" : "GET", headers: { Authorization: `Bearer ${token}` }, body: file ? form : undefined })
+  if (!res.ok) throw await readApiError(res)
+  if (!file && path === "/template") {
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement("a")
+    link.href = url
+    link.download = "pemetaan-template.xlsx"
+    link.click()
+    URL.revokeObjectURL(url)
+    return {} as MappingPreview
+  }
+  return res.json() as Promise<MappingPreview>
+}

@@ -144,7 +144,7 @@ export function ProgramSummary({ program, visibleCpls, followups, hasImports, la
           <EmptyTitle>{hasImports === false ? "Belum ada data impor" : filters.semester || filters.angkatan ? "Belum ada data untuk filter ini" : "Belum ada data CPL prodi"}</EmptyTitle>
           <EmptyDescription>Impor nilai dan terapkan pemetaan CPMK–CPL untuk mulai mengukur ketercapaian.</EmptyDescription>
         </EmptyHeader>
-        {user?.role === "admin" && <EmptyContent><Button asChild size="sm"><Link href="/import">Impor nilai</Link></Button></EmptyContent>}
+        {user?.role === "admin" && <EmptyContent><Button asChild size="sm"><Link href="/import">Impor nilai</Link></Button><Button asChild size="sm" variant="outline"><Link href="/mapping">Impor pemetaan</Link></Button></EmptyContent>}
       </Empty>
     )
   }

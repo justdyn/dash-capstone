@@ -1,6 +1,7 @@
 "use client"
 
 import { Download } from "lucide-react"
+import Link from "next/link"
 import { useState } from "react"
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
@@ -155,8 +156,9 @@ export function CplMap() {
             <Empty>
               <EmptyHeader>
                 <EmptyTitle>Belum ada pemetaan</EmptyTitle>
-                <EmptyDescription>Terapkan seed pemetaan CPL–CPMK–mata kuliah terlebih dahulu.</EmptyDescription>
+                <EmptyDescription>Impor pemetaan CPL–CPMK mata kuliah untuk mengisi peta pemenuhan CPL.</EmptyDescription>
               </EmptyHeader>
+              {user?.role === "admin" && <Button asChild size="sm"><Link href="/mapping">Impor pemetaan</Link></Button>}
             </Empty>
           ) : null}
         </CardContent>

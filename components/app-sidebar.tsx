@@ -23,6 +23,7 @@ import {
   DatabaseIcon,
   FileOutputIcon,
   LayoutDashboardIcon,
+  NetworkIcon,
   UserCogIcon,
   UsersIcon,
 } from "lucide-react"
@@ -31,6 +32,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   "/": LayoutDashboardIcon,
   "/students": UsersIcon,
   "/import": DatabaseIcon,
+  "/mapping": NetworkIcon,
   "/export": FileOutputIcon,
   "/users": UserCogIcon,
 }
