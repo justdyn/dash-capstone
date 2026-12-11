@@ -21,10 +21,11 @@ def _user(db, role, email):
 def _template_mapping(cpl_code):
     data = mapping_template()
     wb = load_workbook(io.BytesIO(data))
+    wb["MataKuliah"].delete_rows(2, wb["MataKuliah"].max_row)
     wb["MataKuliah"].append(["SI2514024", "Pemrograman Web", 4, 3])
-    wb["CPMK"].append(["CPMK-UI-1", "Menerapkan pemrograman", cpl_code, 100])
-    wb["SubCPMK"].append(["SUB-UI-1", "Membuat program", "CPMK-UI-1", 100])
-    wb["Komponen"].append(["24828", "Tugas", "SUB-UI-1", 100])
+    wb["CPMK"].append(["SI2514024", "CPMK-UI-1", "Menerapkan pemrograman", cpl_code, 100])
+    wb["SubCPMK"].append(["SI2514024", "SUB-UI-1", "Membuat program", "CPMK-UI-1", 100])
+    wb["Komponen"].append(["SI2514024", "24828", "Tugas", "SUB-UI-1", 100])
     output = io.BytesIO()
     wb.save(output)
     return output.getvalue()
@@ -32,6 +33,7 @@ def _template_mapping(cpl_code):
 
 def _cpl_workbook(component_ids=("101",), include_cpl=True):
     wb = load_workbook(io.BytesIO(mapping_template()))
+    wb["MataKuliah"].delete_rows(2, wb["MataKuliah"].max_row)
     if not include_cpl:
         wb.remove(wb["CPL"])
     else:
@@ -39,13 +41,13 @@ def _cpl_workbook(component_ids=("101",), include_cpl=True):
             wb["CPL"].append([f"CPL-{index:02}", f"[DEMO] Kompetensi {index}", 70])
     wb["MataKuliah"].append(["SI201401", "Matematika Diskrit", 2, 3])
     for index in range(1, 4):
-        wb["CPMK"].append([f"CPMK-{index}", f"[DEMO] Logika matematika {index}", f"CPL-{index:02}", 100])
+        wb["CPMK"].append(["SI201401", f"CPMK-{index}", f"[DEMO] Logika matematika {index}", f"CPL-{index:02}", 100])
         for sub_index in range(1, 3):
             sub = f"SUB-{index}-{sub_index}"
-            wb["SubCPMK"].append([sub, f"[DEMO] Capaian {index}.{sub_index}", f"CPMK-{index}", 50])
+            wb["SubCPMK"].append(["SI201401", sub, f"[DEMO] Capaian {index}.{sub_index}", f"CPMK-{index}", 50])
     subs = [f"SUB-{cpmk}-{sub}" for cpmk in range(1, 4) for sub in range(1, 3)]
     for index, component in enumerate(component_ids):
-        wb["Komponen"].append([component, f"[DEMO] Komponen {component}", subs[index % len(subs)], 100])
+        wb["Komponen"].append(["SI201401", component, f"[DEMO] Komponen {component}", subs[index % len(subs)], 100])
     output = io.BytesIO()
     wb.save(output)
     return output.getvalue()
@@ -222,3 +224,84 @@ def test_demo_workbook_matches_sidang_nilai_file_when_available(client, db_sessi
     assert preview.status_code == 200
     assert preview.json()["errors"] == []
     assert preview.json()["warnings"] == []
+
+
+def test_multi_course_replaces_listed_courses_and_keeps_unlisted(client, db_session):
+    from app.controllers.curriculum import curriculum_controller
+
+    apply_mapping_seed(db_session)
+    original = curriculum_controller.get_course_by_code(db_session, "SI2514024")
+    original_ids = curriculum_controller.list_course_cpmk_ids(db_session, original.id)
+    _user(db_session, "admin", "mapping-multi@example.com")
+    headers = _login(client, "mapping-multi@example.com")
+    wb = load_workbook(io.BytesIO(_cpl_workbook()))
+    wb["MataKuliah"].append(["SI201410", "Pemrograman Berorientasi Objek", 3, 3])
+    for idx in range(1, 4):
+        wb["CPMK"].append(["SI201410", f"SI201410-CPMK-{idx}", f"[DEMO] OOP {idx}", f"CPL-{idx:02}", 100])
+        wb["SubCPMK"].append(["SI201410", f"SI201410-SUB-{idx}", f"[DEMO] Sub {idx}", f"SI201410-CPMK-{idx}", 100])
+        wb["Komponen"].append(["SI201410", str(62000 + idx), f"[DEMO] Ujian {idx}", f"SI201410-SUB-{idx}", 100])
+    output = io.BytesIO(); wb.save(output); body = output.getvalue()
+    preview = client.post("/api/v1/curriculum/mapping/preview", headers=headers, files={"file": ("multi.xlsx", body)}).json()
+    assert preview["errors"] == [] and [course["course_code"] for course in preview["courses"]] == ["SI201401", "SI201410"]
+    applied = client.post("/api/v1/curriculum/mapping", headers=headers, files={"file": ("multi.xlsx", body)})
+    assert applied.status_code == 201, applied.text
+    assert applied.json()["course_count"] == 2
+    assert curriculum_controller.list_course_cpmk_ids(db_session, original.id) == original_ids
+    assert curriculum_controller.get_course_by_code(db_session, "SI201401") is not None
+    assert curriculum_controller.get_course_by_code(db_session, "SI201410") is not None
+
+
+def test_multi_course_errors_are_atomic_and_legacy_single_course_is_supported(client, db_session):
+    from app.controllers.curriculum import curriculum_controller
+
+    wb = load_workbook(io.BytesIO(_cpl_workbook()))
+    wb["MataKuliah"].append(["SI201410", "OOP", 3, 3])
+    wb["CPMK"].append(["SI201410", "SI201410-CPMK-1", "OOP", "CPL-01", 100])
+    wb["SubCPMK"].append(["SI201410", "SI201410-SUB-1", "OOP", "CPMK-1", 100])
+    output = io.BytesIO(); wb.save(output)
+    preview = preview_mapping(db_session, output.getvalue(), "multi.xlsx")
+    assert any('bukan milik mata kuliah SI201410' in error for error in preview["errors"])
+    _user(db_session, "admin", "mapping-atomic@example.com")
+    headers = _login(client, "mapping-atomic@example.com")
+    response = client.post("/api/v1/curriculum/mapping", headers=headers, files={"file": ("multi.xlsx", output.getvalue())})
+    assert response.status_code == 422
+    assert curriculum_controller.get_course_by_code(db_session, "SI201401") is None
+    assert curriculum_controller.get_course_by_code(db_session, "SI201410") is None
+    assert curriculum_controller.list_cpls(db_session) == []
+
+    missing_course = load_workbook(io.BytesIO(output.getvalue()))
+    for sheet in ("CPMK", "SubCPMK", "Komponen"):
+        missing_course[sheet].delete_cols(1)
+    output = io.BytesIO(); missing_course.save(output)
+    assert any("course_code wajib untuk banyak mata kuliah" in error for error in preview_mapping(db_session, output.getvalue(), "missing.xlsx")["errors"])
+
+    single = load_workbook(io.BytesIO(_cpl_workbook()))
+    for sheet in ("CPMK", "SubCPMK", "Komponen"):
+        single[sheet].delete_cols(1)
+    output = io.BytesIO(); single.save(output)
+    assert preview_mapping(db_session, output.getvalue(), "legacy.xlsx")["errors"] == []
+
+
+def test_multi_course_demo_builder_matches_each_sidang_nilai_file(client, db_session):
+    root = Path(__file__).resolve().parents[2]
+    sources = root / ".docs" / "demo" / "pemetaan-6-mk"
+    nilai_dir = root / ".docs" / "data-samples" / "sidang-2026-12"
+    if not sources.exists() or not nilai_dir.exists():
+        pytest.skip("Sampel lokal sidang tidak tersedia.")
+    from scripts.build_demo_mapping_prodi import COURSES, build_demo_workbook
+
+    _user(db_session, "admin", "mapping-prodi-demo@example.com")
+    headers = _login(client, "mapping-prodi-demo@example.com")
+    for code, _, _ in COURSES:
+        nilai_path = next(nilai_dir.glob(f"nilai_kelas__{code}*.xlsx"))
+        assert _upload(client, headers, nilai_path.read_bytes()).status_code == 201
+    path = build_demo_workbook()
+    preview_response = client.post("/api/v1/curriculum/mapping/preview", headers=headers, files={"file": (path.name, path.read_bytes())})
+    assert preview_response.status_code == 200
+    preview = preview_response.json()
+    assert preview["errors"] == [] and preview["warnings"] == []
+    applied = client.post("/api/v1/curriculum/mapping", headers=headers, files={"file": (path.name, path.read_bytes())})
+    assert applied.status_code == 201, applied.text
+    for code, _, _ in COURSES:
+        aggregate = client.get("/api/v1/aggregates/cpl", headers=headers, params={"course_code": code})
+        assert aggregate.status_code == 200 and aggregate.json()["cpls"], code

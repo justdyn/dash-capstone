@@ -25,6 +25,7 @@ def build_demo_workbook(nilai_path: Path | None = None, output_path: Path | None
         raise ValueError(f"Berkas nilai tidak valid: {parsed['errors']}")
 
     workbook = load_workbook(BytesIO(mapping_template()))
+    workbook["MataKuliah"].delete_rows(2, workbook["MataKuliah"].max_row)
     workbook["MataKuliah"].append(["SI201401", "Matematika Diskrit", 2, 3])
     cpls = [
         ("CPL-01", "Mampu menerapkan pemikiran logis, kritis, dan sistematis"),
@@ -50,14 +51,15 @@ def build_demo_workbook(nilai_path: Path | None = None, output_path: Path | None
     subs = []
     for code, linked_cpls in cpmk_cpls.items():
         for cpl_code in linked_cpls:
-            workbook["CPMK"].append([code, f"[DEMO] {titles[code]}", cpl_code, 50])
+            workbook["CPMK"].append(["SI201401", code, f"[DEMO] {titles[code]}", cpl_code, 50])
         for index in (1, 2):
             sub_code = f"SUB-{code[-1]}-{index}"
             subs.append(sub_code)
-            workbook["SubCPMK"].append([sub_code, f"[DEMO] Latihan capaian {code[-1]}.{index}", code, 50])
+            workbook["SubCPMK"].append(["SI201401", sub_code, f"[DEMO] Latihan capaian {code[-1]}.{index}", code, 50])
 
     for index, component in enumerate(parsed["components"]):
         workbook["Komponen"].append([
+            "SI201401",
             component["simkur_code"],
             component.get("label") or component["simkur_code"],
             subs[index % len(subs)],

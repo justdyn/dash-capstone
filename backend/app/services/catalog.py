@@ -74,7 +74,7 @@ def list_thresholds(db: Session) -> list[dict]:
     ]
 
 
-def upsert_threshold(db: Session, user_id, body: dict) -> dict:
+def upsert_threshold(db: Session, user_id, body: dict, *, commit: bool = True) -> dict:
     scope = body["scope"]
     cpl_id = None
     if scope == "cpl":
@@ -95,5 +95,8 @@ def upsert_threshold(db: Session, user_id, body: dict) -> dict:
     row.note = body.get("note")
     row.updated_by = user_id
     row.updated_at = datetime.now(UTC)
+    if not commit:
+        db.flush()
+        return {"scope": scope, "cpl_code": body.get("cpl_code"), "skor_min": float(row.skor_min), "proporsi_min": float(row.proporsi_min)}
     db.commit()
     return next(item for item in list_thresholds(db) if item["id"] == row.id)

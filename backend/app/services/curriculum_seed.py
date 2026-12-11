@@ -86,7 +86,7 @@ def _mapping_state(db: Session, course: Course) -> tuple:
     )
 
 
-def apply_mapping_seed(db: Session, seed_path: Path | None = None, variant: str | None = None, payload: dict | None = None) -> dict:
+def apply_mapping_seed(db: Session, seed_path: Path | None = None, variant: str | None = None, payload: dict | None = None, *, commit: bool = True) -> dict:
     """Idempotent upsert of CPL/CPMK/sub-CPMK + link assessment components by simkur_code."""
     if payload is not None:
         payload = payload
@@ -176,7 +176,8 @@ def apply_mapping_seed(db: Session, seed_path: Path | None = None, variant: str 
         if issue or before != _mapping_state(db, item):
             item.mapping_status = "ESTIMASI"
             logger.warning("Pemetaan %s kembali ESTIMASI: %s", item.code, issue or "isi pemetaan berubah saat seed")
-    db.commit()
+    if commit:
+        db.commit()
 
     return {
         "course_code": course_code,
