@@ -78,7 +78,7 @@ export function ScoreCharts({
             <ChartYAxis domain={[0, 100]} tickLine={false} axisLine={false} />
             <ChartTooltip cursor={false} content={<ChartTooltipContent hideIndicator labelFormatter={(_, payload) => payload[0]?.payload?.label} formatter={(value, key) => `${config[key as keyof typeof config]?.label}: ${formatMetric(Number(value))}`} />} />
             <ChartLegend verticalAlign="top" content={<ChartLegendContent className="justify-start" />} />
-            <ChartReferenceLine y={70} stroke="var(--muted-foreground)" />
+            <ChartReferenceLine y={70} stroke="var(--muted-foreground)" strokeDasharray="8 3" />
             <ChartLine dataKey="classMean" stroke="var(--color-classMean)" isAnimationActive={false} />
             {student ? (
               <ChartLine

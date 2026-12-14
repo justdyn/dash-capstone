@@ -99,7 +99,7 @@ export function TrendChart({
               <ChartXAxis dataKey="semester" tickLine={false} axisLine={false} />
               <ChartYAxis domain={[0, 100]} tickLine={false} axisLine={false} />
               <ChartTooltip cursor={false} content={<ChartTooltipContent hideIndicator formatter={(value) => Number(value).toLocaleString("id-ID")} />} />
-              {showMean ? null : <ChartReferenceLine y={line} stroke="var(--chart-2)" />}
+              {showMean ? null : <ChartReferenceLine y={line} stroke="var(--muted-foreground)" strokeDasharray="6 3" />}
               {markers
                 .filter((m) => semesters.has(m.semester))
                 .map((m) => (
@@ -113,7 +113,7 @@ export function TrendChart({
                 ))}
               <ChartLine
                 dataKey={showMean ? "rata" : "pct"}
-                stroke="var(--color-pct)"
+                stroke={showMean ? "var(--color-rata)" : "var(--color-pct)"}
                 dot={false} isAnimationActive={false}
               />
             </LineChart>

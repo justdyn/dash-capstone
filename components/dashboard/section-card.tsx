@@ -38,8 +38,8 @@ export function SectionLink({ href, children }: { href: string; children: ReactN
 export function DotPattern({ id, color }: { id: string; color: string }) {
   return (
     <pattern id={id} width="6" height="6" patternUnits="userSpaceOnUse">
-      <rect width="6" height="6" fill={color} opacity=".24" />
-      <circle cx="1" cy="1" r="1" fill={color} />
+      <rect width="6" height="6" fill={color} />
+      <circle cx="2" cy="2" r="1.25" fill="var(--card)" />
     </pattern>
   )
 }

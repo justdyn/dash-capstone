@@ -45,11 +45,10 @@ export function CourseAchievement({ cpls, threshold }: { cpls: ProgramCpl[]; thr
           <BarChart accessibilityLayer data={rows} margin={{ top: 4, right: 8, left: 0, bottom: 5 }} barGap={2}>
             <defs>
               {series.map(({ pattern, color }) => <DotPattern key={pattern} id={pattern} color={color} />)}
-              <DotPattern id={`${id}-below`} color="var(--destructive)" />
             </defs>
             <CartesianGrid vertical={false} strokeDasharray="3 3" />
-            <XAxis dataKey="code" tick={{ fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} interval={0} tickMargin={8} />
-            <YAxis width={40} domain={[0, 100]} tick={{ fill: "var(--muted-foreground)" }} tickLine={false} axisLine={false} tickFormatter={(value: number) => `${value}%`} />
+            <XAxis dataKey="code" tickLine={false} axisLine={false} interval={0} tickMargin={8} />
+            <YAxis width={40} domain={[0, 100]} tickLine={false} axisLine={false} tickFormatter={(value: number) => `${value}%`} />
             <ReferenceLine y={threshold} stroke="var(--muted-foreground)" strokeDasharray="4 4" />
             <ChartTooltip cursor={false} content={<ChartTooltipContent hideIndicator formatter={(value, key, item) => {
               const cpl = config[String(key)]?.label
@@ -59,7 +58,9 @@ export function CourseAchievement({ cpls, threshold }: { cpls: ProgramCpl[]; thr
             <ChartLegend verticalAlign="top" content={<ChartLegendContent className="flex-wrap justify-start pb-3" />} />
             {series.map(({ key, code, color, pattern }) => (
               <Bar key={key} dataKey={key} fill={color} radius={[4, 4, 0, 0]} maxBarSize={28} isAnimationActive={false}>
-                {courses.map((course) => <Cell key={course} fill={`url(#${byCourse.get(course)?.get(code)?.status === "BELUM" ? `${id}-below` : pattern})`} />)}
+                {courses.map((course) => (
+                  <Cell key={course} fill={byCourse.get(course)?.get(code)?.status === "BELUM" ? `url(#${pattern})` : color} />
+                ))}
               </Bar>
             ))}
           </BarChart>
@@ -68,7 +69,7 @@ export function CourseAchievement({ cpls, threshold }: { cpls: ProgramCpl[]; thr
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
           <span>Ambang {formatPercent(threshold)}</span>
-          {hasBelow && <span className="inline-flex items-center gap-1"><span className="size-2 rounded-sm bg-destructive" aria-hidden />Di bawah ambang</span>}
+          {hasBelow && <span className="inline-flex items-center gap-1"><span className="size-3 rounded-sm border-2 border-dotted border-current" aria-hidden />Di bawah ambang</span>}
           {hasEstimate && <StatusBadge status="ESTIMASI" />}
         </p>
         <Button type="button" size="sm" variant="outline" aria-expanded={showTable} aria-controls={tableId}
