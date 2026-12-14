@@ -82,7 +82,7 @@ export function AchievementBarChart({
               <ChartXAxis dataKey="code" tickLine={false} axisLine={false} />
               <ChartYAxis domain={[0, 100]} tickLine={false} axisLine={false} />
               <ChartTooltip cursor={false} content={<ChartTooltipContent hideIndicator formatter={(value) => Number(value).toLocaleString("id-ID")} />} />
-              <ChartReferenceLine y={line} stroke="var(--chart-2)" />
+              <ChartReferenceLine y={line} stroke="var(--muted-foreground)" strokeDasharray="6 3" />
               <ChartBar dataKey="pct" fill="var(--color-pct)" radius={4} isAnimationActive={false} />
             </BarChart>
           </ChartContainer>

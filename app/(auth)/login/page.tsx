@@ -48,7 +48,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="grid h-dvh justify-center p-2 lg:grid-cols-2">
+    <div className="grid min-h-dvh justify-center p-2 lg:grid-cols-2">
       {/* Brand panel — hidden below lg, right side in grid */}
       <div className="relative order-2 hidden h-full rounded-3xl bg-primary lg:flex">
         <div className="absolute top-10 flex flex-col gap-1 px-10 text-primary-foreground">
@@ -67,7 +67,7 @@ export default function LoginPage() {
             <p className="font-medium">Siap memulai?</p>
             <p className="text-sm">Impor nilai Sim Kurikulum lalu agregasi CPL–CPMK.</p>
           </div>
-          <Separator orientation="vertical" className="mx-3 h-auto!" />
+          <Separator orientation="vertical" className="mx-3 h-auto! bg-primary-foreground/35" />
           <div className="flex-1 flex flex-col gap-1 text-primary-foreground">
             <p className="font-medium">Butuh bantuan?</p>
             <p className="text-sm">Periksa dokumentasi atau hubungi tim.</p>
@@ -76,7 +76,7 @@ export default function LoginPage() {
       </div>
 
       {/* Form column */}
-      <div className="relative order-1 flex h-full items-center justify-center p-4">
+      <div className="relative order-1 flex h-full items-center justify-center px-4 py-14">
         <div className="w-full sm:w-[350px]">
           <form onSubmit={onSubmit} className="flex flex-col gap-4">
             <div className="flex flex-col gap-1">
