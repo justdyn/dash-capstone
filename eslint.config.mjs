@@ -15,6 +15,9 @@ const eslintConfig = defineConfig([
     // Vendored reference and local scratch. Gitignored; not app source.
     ".docs/**",
     "tmp/**",
+    "**/.pytest_cache/",
+    "backend/",
+    "graphify-out/",
     "playwright-bug-discovery.cjs",
     "playwright-bug-discovery.mjs",
     // Agent skill tooling (third-party scripts), not app source.

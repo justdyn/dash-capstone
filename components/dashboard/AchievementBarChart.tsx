@@ -76,6 +76,7 @@ export function AchievementBarChart({
             </TableBody>
           </Table>
         ) : (
+          <>
           <ChartContainer config={config} className="aspect-auto h-64 w-full">
             <BarChart accessibilityLayer data={rows}>
               <ChartCartesianGrid vertical={false} />
@@ -86,6 +87,11 @@ export function AchievementBarChart({
               <ChartBar dataKey="pct" fill="var(--color-pct)" radius={4} isAnimationActive={false} />
             </BarChart>
           </ChartContainer>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-muted-foreground">
+            <span>CPL · % capaian</span>
+            <span className="inline-flex items-center gap-2"><span className="size-3 rounded-sm bg-chart-1" aria-hidden="true" /><span>% capaian</span>{units.some((unit) => unit.status === "BELUM") && <StatusBadge status="BELUM" />}</span>
+          </div>
+          </>
         )}
       </CardContent>
     </Card>

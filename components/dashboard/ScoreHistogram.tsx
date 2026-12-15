@@ -32,6 +32,7 @@ export function ScoreHistogram({ data }: { data: DistributionResp }) {
   const rows = data.bins.map((bin) => ({ label: `${bin.lo}–${bin.hi}`, count: bin.count }))
   return (
     <div className="flex flex-col gap-2">
+      <h3 className="text-sm font-medium">Sebaran skor</h3>
       <Button type="button" variant="outline" size="sm" className="self-end" onClick={() => setAsTable((v) => !v)}>
         {asTable ? "Tampilkan sebagai grafik" : "Tampilkan sebagai tabel"}
       </Button>
@@ -63,6 +64,7 @@ export function ScoreHistogram({ data }: { data: DistributionResp }) {
           </BarChart>
         </ChartContainer>
       )}
+      {!asTable && <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground"><span>Rentang skor</span><span>Jumlah mahasiswa</span><span className="inline-flex items-center gap-1"><span className="size-3 rounded-sm bg-chart-1" aria-hidden="true" />Jumlah</span></div>}
     </div>
   )
 }

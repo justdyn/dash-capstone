@@ -83,7 +83,7 @@ export function DashboardHome({ course, catalog, metrics, query, cpls }: {
         <Alert>
           <AlertTitle>Gagal memuat</AlertTitle>
           <AlertDescription className="flex flex-col items-start gap-2">
-            {failed}
+            Data belum dapat dimuat. Coba lagi atau hubungi Admin prodi jika masalah berlanjut.
             <Button type="button" variant="outline" size="sm" onClick={retry}>
               Coba lagi
             </Button>

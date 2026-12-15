@@ -40,6 +40,7 @@ export function CourseAchievement({ cpls, threshold }: { cpls: ProgramCpl[]; thr
 
   return (
     <div className="flex min-w-0 flex-col gap-2">
+      <h3 className="text-sm font-medium">Grafik ketercapaian per mata kuliah</h3>
       <div className="overflow-x-auto pb-1" tabIndex={0} role="region" aria-label="Grafik ketercapaian per mata kuliah">
         <ChartContainer config={config} className="aspect-auto h-70 w-full" style={{ minWidth: plotWidth }}>
           <BarChart accessibilityLayer data={rows} margin={{ top: 4, right: 8, left: 0, bottom: 5 }} barGap={2}>

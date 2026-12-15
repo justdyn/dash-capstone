@@ -296,7 +296,7 @@ function ImportForm({
             <div className="flex flex-col gap-0.5">
               <p className="text-sm font-medium">Kolom terdeteksi</p>
               <p className="text-xs text-muted-foreground">
-                Dibaca dari baris 1–3 lembar Nilai Mahasiswa, bukan dari template tetap.
+                Dibaca dari baris 1–3 lembar Nilai Mahasiswa, bukan dari template tetap. Data mulai dari baris 4.
               </p>
             </div>
             <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">

@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { LineChart } from "recharts"
 
+import { StatusBadge } from "@/components/dashboard/StatusBadge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import {
@@ -93,6 +94,7 @@ export function TrendChart({
             </TableBody>
           </Table>
         ) : (
+          <>
           <ChartContainer config={config} className="aspect-auto h-64 w-full">
             <LineChart accessibilityLayer data={rows}>
               <ChartCartesianGrid vertical={false} />
@@ -118,6 +120,11 @@ export function TrendChart({
               />
             </LineChart>
           </ChartContainer>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 text-xs text-muted-foreground">
+            <span>Semester · {showMean ? "Rata skor" : "% capaian"}</span>
+            <span className="inline-flex flex-wrap items-center gap-2"><span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-chart-1" aria-hidden="true" />% capaian</span><span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-chart-3" aria-hidden="true" />Rata skor</span>{points.some((point) => point.status === "BELUM") && <StatusBadge status="BELUM" />}</span>
+          </div>
+          </>
         )}
       </CardContent>
     </Card>

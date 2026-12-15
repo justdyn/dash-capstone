@@ -5,10 +5,10 @@ import { mainNav, isNavActive, visibleNav } from "./main-nav.ts"
 describe("main-nav", () => {
   it("hrefs in order and adminOnly correct", () => {
     const urls = mainNav.map((n) => n.url)
-    assert.deepStrictEqual(urls, ["/", "/students", "/import", "/export", "/users"])
+    assert.deepStrictEqual(urls, ["/", "/students", "/import", "/mapping", "/export", "/users"])
     assert.deepStrictEqual(
       mainNav.filter((n) => n.adminOnly).map((n) => n.url),
-      ["/import", "/users"]
+      ["/import", "/mapping", "/users"]
     )
   })
 
@@ -16,7 +16,7 @@ describe("main-nav", () => {
     const adminItems = visibleNav(true)
     assert.deepStrictEqual(
       adminItems.map((i) => i.title),
-      ["Dasbor", "Mahasiswa", "Impor", "Ekspor", "Pengguna"]
+      ["Dasbor", "Mahasiswa", "Impor", "Pemetaan", "Ekspor", "Pengguna"]
     )
     const viewerItems = visibleNav(false)
     assert.deepStrictEqual(
